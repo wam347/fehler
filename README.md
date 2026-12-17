@@ -21,15 +21,24 @@ Jeder Fall läuft nach dem 6-Schritte-Modell aus 7000. Die Gesprächsregeln aus 
 
 Ab 50 Punkten gilt ein Fall als gelöst.
 
+## Funktionen
+
+- **Sprachen** (jeder Schüler wählt selbst): Deutsch, Englisch, Deutsch + Ukrainisch, Deutsch + Türkisch. Alle Fälle, Hinweise, Musterlösungen und das Lexikon sind übersetzt. Im englischen Modus schreiben die Schüler Englisch, sonst Deutsch.
+- **Anleitung** in einfacher Sprache und **Lexikon** mit Suche und Filter nach Level
+- **Klassen-Chat** und **Rangliste** (nur die eigene Klasse, je Klasse abschaltbar)
+- **Anmeldung:** Klassencode, Vorname und erster Buchstabe des Nachnamens. Der Benutzername ist `Vorname.N`. Gibt es ihn schon, fragt das Spiel nach den ersten zwei Buchstaben (`Vorname.Na`). Mehr vom Nachnamen wird nicht gespeichert.
+- **Lehrerbereich:** Klassen mit Schuljahr, mehrere gleichberechtigte Lehrkräfte je Klasse, Themen freigeben, feste Reihenfolge, Auswertung, CSV, Chat mitlesen und löschen
+- Als App auf dem Startbildschirm von iPhone und iPad nutzbar
+
 ## 1. In Portainer starten (ohne KI)
 
 1. Portainer: **Stacks → Add stack → Repository**, Name `support-simulator`
 2. Repository-URL `https://github.com/wam347/fehler`, Reference `refs/heads/main`, Compose path `docker-compose.yml`. Bei privatem Repo **Authentication** mit GitHub-Token einschalten
-3. Unter **Environment variables** `ADMIN_PASSWORT` setzen. Port ändern: `WEB_PORT` (Standard 8097)
-4. **Deploy the stack**. Spiel: `http://SERVER:8097`, Lehrerbereich: `http://SERVER:8097/admin` (Benutzer `admin`)
-5. Klasse anlegen und den Klassencode weitergeben. Schüler registrieren sich selbst, der Benutzername entsteht als `Vorname.N`
+3. Port ändern (optional): Umgebungsvariable `WEB_PORT` (Standard 8097)
+4. **Deploy the stack**. Spiel: `http://SERVER:8097`, Lehrerbereich: `http://SERVER:8097/admin`. Erste Anmeldung mit **`admin`** und **`lehrer`**, danach muss sofort ein eigenes Passwort festgelegt werden
+5. Klasse anlegen und den Klassencode weitergeben. Schüler registrieren sich selbst
 
-`ADMIN_PASSWORT` gilt nur beim allerersten Start. Danach das Passwort im Lehrerbereich ändern. Die Daten liegen im Volume `support-simulator-data` und bleiben bei „Pull and redeploy“ erhalten.
+Die erste Anmeldung am besten gleich nach dem Start machen, denn bis dahin gilt das bekannte Startpasswort. Wer ein anderes möchte, setzt vor dem ersten Start `ADMIN_PASSWORT`. Die Daten liegen im Volume `support-simulator-data` und bleiben bei „Pull and redeploy“ erhalten.
 
 ## 2. KI einbinden
 
@@ -38,6 +47,7 @@ Ab 50 Punkten gilt ein Fall als gelöst.
 - Sie spielt den **Kunden** und antwortet frei auf eigene Sätze der Schüler.
 - Sie gibt auf Wunsch am Ende eine **Rückmeldung zum Gespräch**.
 - Sie kennt **die Lösung nicht** und vergibt **keine Punkte**. Die Bewertung ist mit und ohne KI gleich aufgebaut.
+- Bei Deutsch + Ukrainisch und Deutsch + Türkisch liefert sie die Übersetzung gleich mit.
 - Antwortet die KI nicht rechtzeitig, übernimmt automatisch der feste Kundentext. Das Spiel bleibt nie stehen.
 
 Das Spiel nutzt die OpenAI-kompatible Schnittstelle (`/chat/completions`). Deshalb passen viele Anbieter.
@@ -73,7 +83,7 @@ Lehrerbereich → **KI-Kunden → Verbindung testen**. Danach bei der Klasse **K
 
 ### Datenschutz
 
-- Vor- und Nachname des angemeldeten Schülers, E-Mail-Adressen und Telefonnummern werden entfernt, bevor Text an die KI geht. Alles andere, was Schüler eintippen, wird übertragen. Weisen Sie darauf hin, dass keine persönlichen Daten ins Gespräch gehören.
+- Der Vorname des Schülers, Namen nach „Ich bin ...“ oder „Mein Name ist ...“, E-Mail-Adressen und Telefonnummern werden entfernt, bevor Text an die KI geht. Alles andere, was Schüler eintippen, wird übertragen. Weisen Sie darauf hin, dass keine persönlichen Daten ins Gespräch gehören.
 - Online-Dienste vor dem Einsatz mit Schulleitung und Datenschutz klären.
 - Auf dem eigenen Server liegen Namen, Gespräche und Punkte der Schüler. Über „Klasse löschen“ werden sie entfernt.
 
@@ -103,6 +113,15 @@ Die Fälle stehen in `faelle/`. Einen vorhandenen Fall kopieren und anpassen. Di
 
 Danach prüfen: Zahl der Fälle in `test.js` anpassen und `node test.js` ausführen. Der Test spielt jeden Fall einmal perfekt durch.
 
-## 4. Technik
+## 4. Übersetzungen anpassen
 
-Node.js ohne externe Pakete. `levels.js` Reihenfolge, `spiel.js` Regeln und Punkte, `ki.js` KI-Anbindung, `server.js` Konten und Schnittstelle, `public/` Oberfläche. Lokal starten: `ADMIN_PASSWORT=test12 node server.js`.
+Die Texte stehen in `sprachen/` als einfache Textdateien, eine Zeile je Satz: `Deutsch|Englisch|Ukrainisch|Türkisch`.
+
+- `faelle.txt` Inhalte der Fälle, `system.txt` Antworten und Hinweise, `oberflaeche.txt` Knöpfe und Überschriften, `lexikon.txt` Lexikon
+- Der deutsche Satz muss genau so geschrieben sein wie im Fall. Wer einen deutschen Satz ändert, ändert ihn auch hier. Fehlt eine Übersetzung, erscheint nur der deutsche Text.
+- `englisch.js` enthält die Suchmuster, mit denen das Spiel englische Fragen versteht.
+- `node test.js` meldet fehlende Übersetzungen.
+
+## 5. Technik
+
+Node.js ohne externe Pakete. `levels.js` Reihenfolge, `spiel.js` Regeln und Punkte, `ki.js` KI-Anbindung, `server.js` Konten und Schnittstelle, `texte.js` Übersetzungen, `public/` Oberfläche. Lokal starten: `node server.js` (Port 8080).

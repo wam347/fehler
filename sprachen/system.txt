@@ -1,0 +1,151 @@
+# Texte des Servers: Deutsch|Englisch|Ukrainisch|Türkisch. {0}, {1} = eingesetzte Werte, {w} = Name
+Frau {w}|Ms {w}|Frau {w}|Frau {w}
+Herr {w}|Mr {w}|Herr {w}|Herr {w}
+Telefon|Phone|Телефон|Telefon
+Werkstatt|Workshop|Майстерня|Servis
+(persönlich im Servicebüro)|(in person at the service office)|(особисто в сервісному бюро)|(servis bürosunda yüz yüze)
+(Festnetz) {0}|(landline) {0}|(стаціонарний) {0}|(sabit hat) {0}
+Problem identifizieren|Identify the problem|Визначити проблему|Sorunu belirle
+Theorie aufstellen|Set up a theory|Висунути теорію|Teori kur
+Theorie testen|Test the theory|Перевірити теорію|Teoriyi test et
+Plan umsetzen|Carry out the plan|Виконати план|Planı uygula
+Funktion prüfen|Check the function|Перевірити роботу|İşlevi kontrol et
+Dokumentieren|Document|Задокументувати|Belgele
+Beschreibung|Description|Опис|Açıklama
+Können Sie mir bitte genau beschreiben, was passiert?|Can you please describe exactly what happens?|Чи можете ви точно описати, що відбувається?|Tam olarak ne olduğunu anlatabilir misiniz?
+Seit wann|Since when|Відколи|Ne zamandan beri
+Seit wann tritt das Problem auf?|Since when have you had the problem?|Відколи виникає проблема?|Sorun ne zamandan beri var?
+Letzte Änderungen|Last changes|Останні зміни|Son değişiklikler
+Was wurde zuletzt geändert oder neu installiert?|What was changed or newly installed recently?|Що останнім часом змінювали або встановлювали?|Son zamanlarda ne değiştirildi veya kuruldu?
+Meldungen und Zeichen|Messages and signs|Повідомлення і ознаки|Mesajlar ve belirtiler
+Sehen oder hören Sie etwas: eine Meldung, eine Lampe oder einen Ton?|Can you see or hear anything: a message, a light or a sound?|Чи бачите або чуєте щось: повідомлення, лампочку або звук?|Bir şey görüyor veya duyuyor musunuz: mesaj, ışık veya ses?
+Gerät und System|Device and system|Пристрій і система|Cihaz ve sistem
+Was für ein Gerät ist das, und welches Betriebssystem läuft darauf?|What kind of device is it, and which operating system does it run?|Що це за пристрій і яка на ньому операційна система?|Bu ne tür bir cihaz ve hangi işletim sistemi var?
+Andere betroffen|Others affected|Чи є в інших|Başkaları etkilendi mi
+Haben andere Geräte oder Personen das gleiche Problem?|Do other devices or people have the same problem?|Чи є така сама проблема в інших пристроїв або людей?|Başka cihazlarda veya kişilerde aynı sorun var mı?
+Schon versucht|Already tried|Що вже пробували|Denenenler
+Was haben Sie schon selbst versucht?|What have you already tried yourself?|Що ви вже пробували самі?|Kendiniz neler denediniz?
+Datensicherung|Backup|Резервна копія|Yedekleme
+Gibt es eine aktuelle Datensicherung? Welche wichtigen Daten sind auf dem Gerät?|Is there a current backup? What important data is on the device?|Чи є свіжа резервна копія? Які важливі дані на пристрої?|Güncel yedek var mı? Cihazda hangi önemli veriler var?
+Guten Tag {0}, hier ist der IT-Service. Wie kann ich Ihnen helfen?|Hello {0}, this is the IT service. How can I help you?|Добрий день, {0}, це ІТ-сервіс. Чим можу допомогти?|İyi günler {0}, burası BT servisi. Nasıl yardımcı olabilirim?
+Das ist ärgerlich. Ich kümmere mich gern darum.|That is annoying. I am happy to take care of it.|Це прикро. Я залюбки цим займуся.|Bu can sıkıcı. Memnuniyetle ilgilenirim.
+Ich fasse kurz zusammen. Habe ich Sie richtig verstanden?|Let me sum up. Did I understand you correctly?|Я коротко підсумую. Чи правильно я вас зрозумів?|Kısaca özetleyeyim. Sizi doğru anladım mı?
+Danke für die Angaben. Als Nächstes prüfe ich das Gerät und melde mich bei Ihnen.|Thank you for the information. Next, I will check the device and get back to you.|Дякую за інформацію. Далі я перевірю пристрій і зв'яжуся з вами.|Bilgiler için teşekkürler. Şimdi cihazı kontrol edip size döneceğim.
+Haben Sie da etwa wieder selbst etwas verstellt?|Did you mess around with it yourself again?|Ви що, знову самі щось накрутили?|Yine kendiniz mi bir şeyi bozdunuz?
+Das ist doch nicht so schlimm, warten Sie einfach ab.|It is not that bad, just wait.|Та це не страшно, просто почекайте.|O kadar da kötü değil, sadece bekleyin.
+Nennen Sie mir bitte Ihr Passwort.|Please tell me your password.|Назвіть мені, будь ласка, ваш пароль.|Lütfen bana parolanızı söyleyin.
+Wie ist denn die DHCP-Konfiguration und welche Firmware hat das BIOS?|What is the DHCP configuration and which firmware does the BIOS have?|Яка конфігурація DHCP і яка прошивка BIOS?|DHCP yapılandırması nasıl ve BIOS'un firmware'i hangisi?
+Haben Sie ein Problem mit dem Internet, dem Drucker oder dem Strom, und wann, wie und warum?|Do you have a problem with the internet, the printer or the power, and when, how and why?|У вас проблема з інтернетом, принтером чи струмом, і коли, як та чому?|İnternetle, yazıcıyla veya elektrikle mi sorun var, ne zaman, nasıl ve neden?
+Wie reden Sie denn mit mir? So geht das nicht!|How are you talking to me? This is not acceptable!|Як ви зі мною розмовляєте? Так не можна!|Benimle nasıl konuşuyorsunuz? Böyle olmaz!
+Mein Passwort? Das sage ich Ihnen nicht am Telefon!|My password? I will not tell you that!|Мій пароль? Я вам його не скажу!|Parolam mı? Onu size söylemem!
+Wollen Sie sagen, dass ich schuld bin? Ich brauche Hilfe, keine Vorwürfe!|Are you saying it is my fault? I need help, not blame!|Ви кажете, що я винен? Мені потрібна допомога, а не докори!|Suç bende mi diyorsunuz? Yardıma ihtiyacım var, suçlamaya değil!
+Für mich ist das sehr wohl ein Problem!|For me this really is a problem!|Для мене це справді проблема!|Benim için bu gerçekten bir sorun!
+{0}? Das sagt mir nichts.|{0}? That means nothing to me.|{0}? Мені це нічого не каже.|{0} mi? Bana bir şey ifade etmiyor.
+Moment, eins nach dem anderen.|Wait, one thing at a time.|Хвилинку, по черзі.|Bir dakika, sırayla.
+Wie gesagt: {0}|As I said: {0}|Я вже казав: {0}|Dediğim gibi: {0}
+Können Sie das einfacher sagen?|Can you say that more simply?|Можете сказати простіше?|Daha basit söyleyebilir misiniz?
+Ja, genau so ist es.|Yes, that is exactly right.|Так, саме так.|Evet, aynen öyle.
+Ja, schon. Aber da gibt es noch mehr zu erzählen.|Yes, but there is more to tell.|Так, але це ще не все.|Evet, ama anlatacak daha çok şey var.
+{0}, {1}. Telefon: {2}.|{0}, {1}. Phone: {2}.|{0}, {1}. Телефон: {2}.|{0}, {1}. Telefon: {2}.
+Gut, danke. Dann warte ich auf Sie.|Good, thank you. I will wait for you then.|Добре, дякую. Тоді чекаю на вас.|İyi, teşekkürler. O zaman sizi bekliyorum.
+Schön, dass Sie Zeit haben. Können Sie mir helfen?|Good that you have time. Can you help me?|Добре, що маєте час. Можете допомогти?|Vaktiniz olması güzel. Bana yardım edebilir misiniz?
+Danke, das ist nett von Ihnen.|Thank you, that is kind of you.|Дякую, це мило з вашого боку.|Teşekkürler, çok naziksiniz.
+Ich glaube, da ist alles in Ordnung. Aber sicher bin ich mir nicht, das müssten Sie prüfen.|I think everything is fine there. But I am not sure, you would have to check.|Думаю, там усе гаразд. Але не впевнений, треба перевірити вам.|Sanırım orada her şey yolunda. Ama emin değilim, sizin kontrol etmeniz gerekir.
+Hm, das weiß ich nicht. Können Sie mich das anders fragen?|Hm, I don't know. Can you ask me in a different way?|Гм, не знаю. Можете запитати інакше?|Hm, bilmiyorum. Başka türlü sorabilir misiniz?
+Ja ... und was müssen Sie jetzt von mir wissen?|Yes ... and what do you need to know from me now?|Так ... і що ви хочете від мене дізнатися?|Evet ... peki şimdi benden ne bilmek istiyorsunuz?
+Beginnen Sie mit einer Begrüßung und Ihrem Namen.|Start with a greeting and your name.|Почніть із привітання і свого імені.|Selamlama ve adınızla başlayın.
+Beleidigungen sind im Kundengespräch nie erlaubt.|Insults are never allowed when talking to customers.|Образи в розмові з клієнтом заборонені.|Müşteri görüşmesinde hakaret asla olmaz.
+Fragen Sie nie nach Passwörtern.|Never ask for passwords.|Ніколи не питайте паролі.|Asla parola sormayın.
+Weisen Sie dem Kunden keine Schuld zu.|Do not blame the customer.|Не звинувачуйте клієнта.|Müşteriyi suçlamayın.
+Spielen Sie das Problem nicht herunter.|Do not play down the problem.|Не применшуйте проблему.|Sorunu küçümsemeyin.
+Fachwort „{0}“: Erklären Sie es einfach oder lassen Sie es weg.|Technical term "{0}": explain it simply or leave it out.|Термін «{0}»: поясніть просто або не вживайте.|"{0}" teknik terim: Basitçe açıklayın veya kullanmayın.
+Stellen Sie nicht zu viele Fragen auf einmal.|Do not ask too many questions at once.|Не ставте забагато запитань одразу.|Aynı anda çok fazla soru sormayın.
+Begrüßen Sie den Kunden und stellen Sie sich vor.|Greet the customer and introduce yourself.|Привітайтеся з клієнтом і представтеся.|Müşteriyi selamlayıp kendinizi tanıtın.
+Sprechen Sie den Kunden mit Namen an.|Use the customer's name.|Звертайтеся до клієнта на ім'я.|Müşteriye adıyla hitap edin.
+Zeigen Sie Verständnis, zum Beispiel: „Das ist ärgerlich, ich kümmere mich darum.“|Show understanding, for example: "That is annoying, I will take care of it."|Покажіть розуміння, наприклад: «Це прикро, я цим займуся».|Anlayış gösterin, örneğin: "Bu can sıkıcı, ilgileneceğim."
+Stellen Sie mehr offene Fragen (Was? Wann? Wie?).|Ask more open questions (What? When? How?).|Ставте більше відкритих запитань (Що? Коли? Як?).|Daha çok açık soru sorun (Ne? Ne zaman? Nasıl?).
+Grenzen Sie mit geschlossenen Fragen (Ja/Nein) ein.|Narrow it down with closed questions (yes/no).|Уточнюйте закритими запитаннями (так/ні).|Kapalı sorularla (evet/hayır) daraltın.
+Fassen Sie am Ende zusammen: „Habe ich Sie richtig verstanden ...?“|Sum up at the end: "Did I understand you correctly ...?"|Підсумуйте в кінці: «Чи правильно я вас зрозумів ...?»|Sonunda özetleyin: "Sizi doğru anladım mı ...?"
+Sagen Sie dem Kunden, was als Nächstes passiert.|Tell the customer what happens next.|Скажіть клієнту, що буде далі.|Müşteriye sırada ne olduğunu söyleyin.
+Fachwörter vermeiden oder erklären: {0}.|Avoid or explain technical terms: {0}.|Уникайте термінів або пояснюйте їх: {0}.|Teknik terimlerden kaçının veya açıklayın: {0}.
+Schreiben Sie nur Ursachen auf, die zum Problem passen.|Only write down causes that fit the problem.|Записуйте лише причини, що підходять до проблеми.|Sadece soruna uyan nedenleri yazın.
+Sortieren Sie Theorien von einfach nach schwierig.|Sort theories from simple to difficult.|Сортуйте теорії від простих до складних.|Teorileri kolaydan zora sıralayın.
+Die Ursache war nur geraten. Beweisen Sie sie mit einem passenden Test.|You only guessed the cause. Prove it with a suitable test.|Причину лише вгадано. Доведіть її відповідним тестом.|Neden sadece tahmindi. Uygun bir testle kanıtlayın.
+Testen Sie immer zuerst die einfachen Dinge.|Always test the simple things first.|Завжди спершу перевіряйте просте.|Her zaman önce basit şeyleri test edin.
+Vermeiden Sie teure oder aufwendige Tests, wenn die Ursache schon klar ist.|Avoid expensive or long tests when the cause is already clear.|Уникайте дорогих тестів, коли причина вже ясна.|Neden belliyse pahalı veya uzun testlerden kaçının.
+Lesen Sie die Testergebnisse genau, bevor Sie die Ursache nennen.|Read the test results carefully before you name the cause.|Уважно прочитайте результати, перш ніж називати причину.|Nedeni söylemeden önce test sonuçlarını dikkatle okuyun.
+Klären Sie immer zuerst die Datensicherung.|Always clarify the backup first.|Завжди спершу з'ясуйте питання резервної копії.|Her zaman önce yedeklemeyi netleştirin.
+Ein Schritt im Plan war gefährlich. Prüfen Sie Folgen und Vorschriften vor der Umsetzung.|One step in the plan was dangerous. Check consequences and rules before you start.|Один крок плану був небезпечним. Спершу перевіряйте наслідки і правила.|Plandaki bir adım tehlikeliydi. Uygulamadan önce sonuçları ve kuralları kontrol edin.
+Prüfen Sie am Ende alle Funktionen und denken Sie an die Vorbeugung.|Check all functions at the end and think about prevention.|Наприкінці перевірте всі функції і подумайте про профілактику.|Sonunda tüm işlevleri kontrol edin ve önlemleri düşünün.
+Beschreiben Sie das Problem im Ticket genauer.|Describe the problem more precisely in the ticket.|Точніше опишіть проблему в тікеті.|Sorunu bilette daha ayrıntılı anlatın.
+Im Ticket muss die genaue Ursache stehen.|The ticket must contain the exact cause.|У тікеті має бути точна причина.|Bilette tam neden yazmalı.
+Dokumentieren Sie alle Arbeitsschritte.|Document all work steps.|Документуйте всі кроки роботи.|Tüm iş adımlarını belgeleyin.
+Zeitaufwand: Es waren {0} Minuten.|Time needed: it was {0} minutes.|Витрачений час: {0} хвилин.|Harcanan süre: {0} dakikaydı.
+Erklären Sie dem Kunden Ursache und Lösung in zwei bis drei Sätzen.|Explain the cause and solution to the customer in two to three sentences.|Поясніть клієнту причину і рішення двома-трьома реченнями.|Müşteriye nedeni ve çözümü iki üç cümleyle açıklayın.
+Erklärung für den Kunden: „{0}“ ist ein Fachwort.|Explanation for the customer: "{0}" is a technical term.|Пояснення клієнту: «{0}» це фаховий термін.|Müşteriye açıklama: "{0}" teknik bir terim.
+{0}: Das löst dieses Problem nicht.|{0}: this does not solve the problem.|{0}: це не вирішує проблему.|{0}: Bu, sorunu çözmez.
+Es gab keine aktuelle Datensicherung. Ohne Sicherung oder Haftungsfreistellung dürfen Sie hier nicht arbeiten.|There was no current backup. Without a backup or liability waiver you must not work here.|Свіжої копії не було. Без копії або відмови від відповідальності працювати не можна.|Güncel yedek yoktu. Yedek veya sorumluluk reddi olmadan burada çalışamazsınız.
+Es fehlt noch 1 Schritt.|1 step is still missing.|Бракує ще 1 кроку.|1 adım eksik.
+Es fehlen noch {0} Schritte.|{0} steps are still missing.|Бракує ще кроків: {0}.|{0} adım eksik.
+Die Reihenfolge stimmt noch nicht.|The order is not right yet.|Порядок ще неправильний.|Sıra henüz doğru değil.
+{0}: {1}|{0}: {1}|{0}: {1}|{0}: {1}
+Vielen Dank! So einen Service wünscht man sich.|Thank you very much! This is the service everyone wants.|Дуже дякую! Про такий сервіс можна лише мріяти.|Çok teşekkürler! Herkes böyle bir servis ister.
+Danke, es funktioniert wieder.|Thank you, it works again.|Дякую, знову працює.|Teşekkürler, yine çalışıyor.
+Na ja, es geht wieder. Aber angenehm war das nicht.|Well, it works again. But it was not pleasant.|Ну, знову працює. Але приємно не було.|Eh, yine çalışıyor. Ama hoş değildi.
+Das nächste Mal rufe ich woanders an.|Next time I will call someone else.|Наступного разу зателефоную в інше місце.|Bir dahaki sefere başka yeri ararım.
+Fehlerbehebung allgemein|Troubleshooting basics|Основи пошуку несправностей|Sorun gidermenin temelleri
+Einarbeitung: ein Fall mit allen 6 Schritten|Introduction: one case with all 6 steps|Вступ: один випадок з усіма 6 кроками|Başlangıç: 6 adımın hepsiyle bir vaka
+PC-Probleme|PC problems|Проблеми з ПК|PC sorunları
+Startet nicht, kein Bild, langsam, überhitzt|Does not start, no picture, slow, overheating|Не запускається, немає зображення, повільний, перегрівається|Açılmıyor, görüntü yok, yavaş, aşırı ısınıyor
+Netzwerkprobleme|Network problems|Проблеми з мережею|Ağ sorunları
+Internet, Netzwerkdrucker, WLAN, IP-Konflikt|Internet, network printer, Wi-Fi, IP conflict|Інтернет, мережевий принтер, Wi-Fi, конфлікт IP|İnternet, ağ yazıcısı, Wi-Fi, IP çakışması
+Laptop und Mobilgeräte|Laptops and mobile devices|Ноутбуки і мобільні пристрої|Dizüstü ve mobil cihazlar
+Strom, Display, Laden, WLAN|Power, display, charging, Wi-Fi|Живлення, дисплей, зарядка, Wi-Fi|Güç, ekran, şarj, Wi-Fi
+Druckerprobleme|Printer problems|Проблеми з принтером|Yazıcı sorunları
+Warteschlange, Toner, IP-Adresse, Papierstau|Queue, toner, IP address, paper jam|Черга, тонер, IP-адреса, застрягання паперу|Kuyruk, toner, IP adresi, kâğıt sıkışması
+Windows-Probleme|Windows problems|Проблеми з Windows|Windows sorunları
+Bootfehler, Treiber, Bluescreen|Boot errors, drivers, blue screen|Помилки запуску, драйвери, синій екран|Açılış hataları, sürücüler, mavi ekran
+MobileOS-Probleme|Mobile OS problems|Проблеми мобільних ОС|Mobil işletim sistemi sorunları
+Verbindung, Apps, E-Mail, Touchscreen|Connection, apps, e-mail, touchscreen|З'єднання, застосунки, пошта, сенсорний екран|Bağlantı, uygulamalar, e-posta, dokunmatik ekran
+Linux und macOS|Linux and macOS|Linux і macOS|Linux ve macOS
+GRUB, Treiber, Time Machine, App hängt|GRUB, drivers, Time Machine, app hangs|GRUB, драйвери, Time Machine, зависання|GRUB, sürücüler, Time Machine, takılan uygulama
+Sicherheitsprobleme|Security problems|Проблеми безпеки|Güvenlik sorunları
+Warnungen, Spam, Rogue AP, Umleitungen|Warnings, spam, rogue AP, redirects|Попередження, спам, чужа точка доступу, перенаправлення|Uyarılar, spam, yabancı AP, yönlendirmeler
+IT-Service: schwierige Kunden|IT service: difficult customers|ІТ-сервіс: складні клієнти|BT servisi: zor müşteriler
+Zufällige Fälle mit besonderen Kunden|Random cases with special customers|Випадкові справи з особливими клієнтами|Özel müşterilerle rastgele vakalar
+Der verärgerte Kunde|The angry customer|Сердитий клієнт|Kızgın müşteri
+Startet sehr unzufrieden. Ruhig bleiben und Verständnis zeigen.|Starts very unhappy. Stay calm and show understanding.|Одразу дуже незадоволений. Будьте спокійні й покажіть розуміння.|Baştan çok memnuniyetsiz. Sakin kalın, anlayış gösterin.
+Das ist jetzt schon mein dritter Anruf bei Ihnen! Langsam reicht es mir wirklich!|This is already my third call to you! I have really had enough!|Я телефоную вам уже втретє! З мене досить!|Sizi üçüncü kez arıyorum! Artık gerçekten yeter!
+Der Kunde in Eile|The customer in a hurry|Клієнт поспішає|Acelesi olan müşteri
+Höchstens 9 Nachrichten im Gespräch. Nur das Wichtigste fragen.|At most 9 messages. Only ask the most important things.|Не більше 9 повідомлень. Питайте лише найважливіше.|En fazla 9 mesaj. Sadece en önemlisini sorun.
+Ich habe genau fünf Minuten, dann muss ich los. Also schnell, bitte!|I have exactly five minutes, then I have to go. So be quick, please!|У мене рівно п'ять хвилин, потім я йду. Тож швидко, будь ласка!|Tam beş dakikam var, sonra gitmem lazım. Çabuk lütfen!
+Der Besserwisser|The know-it-all|Всезнайко|Çokbilmiş müşteri
+Nennt gleich selbst eine falsche Ursache. Nicht streiten, trotzdem prüfen.|Names a wrong cause right away. Do not argue, but still check.|Одразу називає хибну причину. Не сперечайтеся, але перевірте.|Hemen yanlış bir neden söyler. Tartışmayın ama yine de kontrol edin.
+Ich kenne mich aus. Die Sache ist klar: {0}. Das können Sie mir glauben!|I know about this. It is clear: {0}. Believe me!|Я в цьому розбираюся. Усе ясно: {0}. Повірте мені!|Ben bu işten anlarım. Durum belli: {0}. Bana inanın!
+Der ratlose Kunde|The helpless customer|Розгублений клієнт|Çaresiz müşteri
+Kennt keine Fachwörter. Jedes Fachwort kostet doppelt.|Knows no technical terms. Every technical term costs double.|Не знає термінів. Кожен термін коштує вдвічі.|Teknik terim bilmez. Her terim iki kat puan götürür.
+Ich verstehe von Technik überhaupt nichts, das sage ich Ihnen gleich.|I do not understand technology at all, I will tell you that right away.|Я зовсім не розуміюся на техніці, кажу одразу.|Teknikten hiç anlamam, baştan söyleyeyim.
+Bitte anmelden.|Please log in.|Увійдіть, будь ласка.|Lütfen giriş yapın.
+Diesen Klassencode gibt es nicht.|This class code does not exist.|Такого коду класу немає.|Böyle bir sınıf kodu yok.
+Bitte Vorname und den ersten Buchstaben des Nachnamens eingeben.|Please enter your first name and the first letter of your last name.|Введіть ім'я і першу літеру прізвища.|Lütfen adınızı ve soyadınızın ilk harfini girin.
+Den Benutzernamen {0} gibt es schon. Sind Sie das? Dann melden Sie sich an. Sonst geben Sie bitte die ersten zwei Buchstaben des Nachnamens ein.|The user name {0} already exists. Is that you? Then log in. If not, please enter the first two letters of your last name.|Ім'я користувача {0} уже існує. Це ви? Тоді увійдіть. Якщо ні, введіть перші дві літери прізвища.|{0} kullanıcı adı zaten var. Siz misiniz? O zaman giriş yapın. Değilse soyadınızın ilk iki harfini girin.
+Das Passwort braucht mindestens 6 Zeichen.|The password needs at least 6 characters.|Пароль має містити щонайменше 6 символів.|Parola en az 6 karakter olmalı.
+Benutzername oder Passwort ist falsch.|User name or password is wrong.|Неправильне ім'я користувача або пароль.|Kullanıcı adı veya parola yanlış.
+Zu viele Versuche. Bitte eine Minute warten.|Too many attempts. Please wait one minute.|Забагато спроб. Зачекайте хвилину.|Çok fazla deneme. Lütfen bir dakika bekleyin.
+Dieser Fall ist noch nicht freigeschaltet.|This case is not unlocked yet.|Цей випадок ще не відкритий.|Bu vaka henüz açılmadı.
+Dieser Schritt ist gerade nicht dran.|This is not the current step.|Зараз не цей крок.|Şu an bu adımın sırası değil.
+Bitte kurz warten, der Kunde spricht noch.|Please wait a moment, the customer is still talking.|Зачекайте, клієнт ще говорить.|Lütfen bekleyin, müşteri hâlâ konuşuyor.
+Bitte etwas schreiben.|Please write something.|Напишіть щось.|Lütfen bir şey yazın.
+Der Kunde hat keine Zeit mehr. Gehen Sie weiter zu Schritt 2.|The customer has no more time. Go on to step 2.|У клієнта більше немає часу. Перейдіть до кроку 2.|Müşterinin vakti kalmadı. 2. adıma geçin.
+Sprechen Sie zuerst mit dem Kunden.|Talk to the customer first.|Спершу поговоріть із клієнтом.|Önce müşteriyle konuşun.
+Bitte mindestens drei mögliche Ursachen auswählen.|Please choose at least three possible causes.|Виберіть щонайменше три можливі причини.|Lütfen en az üç olası neden seçin.
+Testen Sie zuerst mindestens eine Theorie.|First test at least one theory.|Спершу перевірте хоча б одну теорію.|Önce en az bir teoriyi test edin.
+Bitte mindestens zwei Schritte auswählen.|Please choose at least two steps.|Виберіть щонайменше два кроки.|Lütfen en az iki adım seçin.
+Bitte mindestens einen Punkt auswählen.|Please choose at least one item.|Виберіть щонайменше один пункт.|Lütfen en az bir madde seçin.
+Bitte Problem, Ursache, Maßnahmen und die Erklärung ausfüllen.|Please fill in the problem, cause, actions and explanation.|Заповніть проблему, причину, заходи і пояснення.|Lütfen sorun, neden, önlemler ve açıklamayı doldurun.
+Die KI ist nicht eingeschaltet.|The AI is not switched on.|ШІ не ввімкнений.|Yapay zekâ açık değil.
+Die KI antwortet gerade nicht. Bitte später noch einmal versuchen.|The AI is not answering right now. Please try again later.|ШІ зараз не відповідає. Спробуйте пізніше.|Yapay zekâ şu an yanıt vermiyor. Lütfen sonra tekrar deneyin.
+Der Chat ist ausgeschaltet.|The chat is switched off.|Чат вимкнений.|Sohbet kapalı.
+Bitte bleiben Sie im Chat freundlich.|Please stay friendly in the chat.|Будьте ввічливі в чаті.|Lütfen sohbette nazik olun.
+Bitte nicht so schnell schreiben.|Please do not write so fast.|Не пишіть так швидко.|Lütfen bu kadar hızlı yazmayın.
+Interner Fehler. Bitte noch einmal versuchen.|Internal error. Please try again.|Внутрішня помилка. Спробуйте ще раз.|İç hata. Lütfen tekrar deneyin.

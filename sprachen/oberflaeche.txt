@@ -1,0 +1,140 @@
+# Texte der Oberfläche: Deutsch|Englisch|Ukrainisch|Türkisch. {0}, {1} = eingesetzte Werte
+Anmelden|Log in|Увійти|Giriş yap
+Neu registrieren|Register|Зареєструватися|Kayıt ol
+Registrieren|Register|Зареєструватися|Kayıt ol
+Sprache|Language|Мова|Dil
+Klassencode (von der Lehrkraft)|Class code (from your teacher)|Код класу (від учителя)|Sınıf kodu (öğretmenden)
+Vorname|First name|Ім'я|Ad
+Erster Buchstabe des Nachnamens|First letter of your last name|Перша літера прізвища|Soyadının ilk harfi
+Ihr Benutzername wird: {0}|Your user name will be: {0}|Ваше ім'я користувача: {0}|Kullanıcı adınız: {0}
+Passwort (mindestens 6 Zeichen)|Password (at least 6 characters)|Пароль (щонайменше 6 символів)|Parola (en az 6 karakter)
+Benutzername (zum Beispiel Max.M)|User name (for example Max.M)|Ім'я користувача (наприклад Max.M)|Kullanıcı adı (örneğin Max.M)
+Passwort|Password|Пароль|Parola
+Das Telefon klingelt. Ein Kunde hat ein Problem mit seinem PC. Finden Sie heraus, was los ist, und bleiben Sie dabei freundlich.|The phone is ringing. A customer has a problem with their PC. Find out what is wrong, and stay friendly.|Дзвонить телефон. У клієнта проблема з ПК. З'ясуйте, що сталося, і будьте ввічливі.|Telefon çalıyor. Bir müşterinin PC'sinde sorun var. Ne olduğunu bulun ve nazik kalın.
+Zum Lehrerbereich|Teacher area|Для вчителів|Öğretmen alanı
+Schließen|Close|Закрити|Kapat
+Willkommen im IT-Service|Welcome to the IT service|Ласкаво просимо до ІТ-сервісу|BT servisine hoş geldiniz
+Ihr Benutzername ist:|Your user name is:|Ваше ім'я користувача:|Kullanıcı adınız:
+Bitte notieren Sie ihn. Sie brauchen ihn beim nächsten Anmelden.|Please write it down. You need it the next time you log in.|Запишіть його. Воно знадобиться під час наступного входу.|Lütfen not edin. Bir sonraki girişte gerekecek.
+So funktioniert es|How it works|Як це працює|Nasıl çalışır
+Problem identifizieren: Sprechen Sie mit dem Kunden. Stellen Sie offene Fragen (Was? Wann?) und geschlossene Fragen (Ja/Nein).|Identify the problem: talk to the customer. Ask open questions (What? When?) and closed questions (yes/no).|Визначити проблему: поговоріть із клієнтом. Ставте відкриті (Що? Коли?) і закриті запитання (так/ні).|Sorunu belirle: Müşteriyle konuşun. Açık (Ne? Ne zaman?) ve kapalı sorular (evet/hayır) sorun.
+Theorie aufstellen: Wählen Sie mögliche Ursachen. Die einfachsten zuerst.|Set up a theory: choose possible causes. The simplest first.|Висунути теорію: виберіть можливі причини. Спершу найпростіші.|Teori kur: Olası nedenleri seçin. Önce en basitleri.
+Theorie testen: Führen Sie Tests durch und nennen Sie die Ursache. Auch hier: einfach vor schwierig.|Test the theory: run tests and name the cause. Again: simple before difficult.|Перевірити теорію: проведіть тести і назвіть причину. Теж від простого до складного.|Teoriyi test et: Testleri yapın ve nedeni söyleyin. Burada da: önce kolay, sonra zor.
+Plan umsetzen: Bringen Sie die richtigen Schritte in die richtige Reihenfolge. Denken Sie an die Datensicherung.|Carry out the plan: put the right steps in the right order. Think of the backup.|Виконати план: розставте правильні кроки в правильному порядку. Пам'ятайте про резервну копію.|Planı uygula: Doğru adımları doğru sıraya koyun. Yedeklemeyi unutmayın.
+Funktion prüfen: Was testen Sie am Ende? Was beugt vor?|Check the function: what do you test at the end? What prevents the problem?|Перевірити роботу: що тестуєте наприкінці? Що запобігає проблемі?|İşlevi kontrol et: Sonunda neyi test edersiniz? Ne önler?
+Dokumentieren: Füllen Sie das Ticket aus und erklären Sie dem Kunden die Lösung ohne Fachwörter.|Document: fill in the ticket and explain the solution to the customer without technical terms.|Задокументувати: заповніть тікет і поясніть клієнту рішення без термінів.|Belgele: Bileti doldurun ve çözümü müşteriye teknik terim kullanmadan açıklayın.
+Ab 50 Punkten öffnet sich der nächste Fall. Sie können jeden Fall wiederholen. Das beste Ergebnis zählt.|From 50 points the next case opens. You can repeat every case. The best result counts.|Від 50 балів відкривається наступний випадок. Кожен можна повторити. Рахується найкращий результат.|50 puandan sonra sıradaki vaka açılır. Her vakayı tekrarlayabilirsiniz. En iyi sonuç sayılır.
+Unbekannte Wörter finden Sie im Lexikon.|You can find unknown words in the glossary.|Незнайомі слова є в словнику.|Bilmediğiniz kelimeler sözlükte.
+Schreiben Sie Ihre Fragen auf Deutsch. Die zweite Sprache hilft Ihnen beim Verstehen.|Write your questions in English.|Пишіть запитання німецькою. Друга мова допомагає зрозуміти.|Sorularınızı Almanca yazın. İkinci dil anlamanıza yardımcı olur.
+Anleitung|Instructions|Інструкція|Kılavuz
+Lexikon|Glossary|Словник|Sözlük
+Chat|Chat|Чат|Sohbet
+Rangliste|Ranking|Рейтинг|Sıralama
+Abmelden|Log out|Вийти|Çıkış
+Hallo {0}|Hello {0}|Привіт, {0}|Merhaba {0}
+{0} von {1} Tickets gelöst, {2} Sterne gesammelt.|{0} of {1} tickets solved, {2} stars collected.|Розв'язано тікетів: {0} з {1}, зібрано зірок: {2}.|{1} biletten {0} tanesi çözüldü, {2} yıldız toplandı.
+Die Kunden werden von einer KI gespielt. Geben Sie bitte keine persönlichen Daten ein.|The customers are played by an AI. Please do not enter personal data.|Клієнтів грає ШІ. Не вводьте особистих даних.|Müşterileri yapay zekâ oynuyor. Lütfen kişisel bilgi girmeyin.
+Ticket fortsetzen|Continue ticket|Продовжити тікет|Bilete devam et
+Nächstes Ticket annehmen|Take the next ticket|Взяти наступний тікет|Sıradaki bileti al
+Noch gesperrt|Still locked|Ще закрито|Henüz kilitli
+Noch nicht freigegeben|Not released yet|Ще не відкрито вчителем|Henüz yayınlanmadı
+In Arbeit|In progress|У роботі|İşlemde
+Offen|Open|Відкрито|Açık
+{0} Punkte|{0} points|Балів: {0}|{0} puan
+Zufriedenheit {0} %|Satisfaction {0} %|Задоволеність {0} %|Memnuniyet %{0}
+Ihr Notizblock|Your notes|Ваш блокнот|Not defteriniz
+Hier stehen die Angaben des Kunden, sobald Sie danach fragen.|The customer's information appears here as soon as you ask for it.|Тут з'являються відповіді клієнта, щойно ви запитаєте.|Sorduğunuzda müşterinin bilgileri burada görünür.
+Ihre Theorien|Your theories|Ваші теорії|Teorileriniz
+Gefundene Ursache|Cause found|Знайдена причина|Bulunan neden
+Arbeitszeit bisher: {0} Minuten|Working time so far: {0} minutes|Витрачено часу: {0} хвилин|Şimdiye kadar çalışma süresi: {0} dakika
+Gespräch nachlesen|Read the conversation again|Перечитати розмову|Konuşmayı tekrar oku
+Sie:|You:|Ви:|Siz:
+Sprechen Sie mit dem Kunden|Talk to the customer|Поговоріть із клієнтом|Müşteriyle konuşun
+Finden Sie heraus, was passiert ist. Schreiben Sie eigene Sätze oder nutzen Sie die Satzkarten. Achtung: Nicht jede Karte ist gut.|Find out what happened. Write your own sentences or use the phrase cards. Careful: not every card is good.|З'ясуйте, що сталося. Пишіть свої речення або беріть картки. Увага: не кожна картка добра.|Ne olduğunu bulun. Kendi cümlelerinizi yazın veya kartları kullanın. Dikkat: Her kart iyi değil.
+Ihre Frage oder Antwort ...|Your question or answer ...|Ваше запитання або відповідь ...|Sorunuz veya cevabınız ...
+Nachricht an den Kunden|Message to the customer|Повідомлення клієнту|Müşteriye mesaj
+Sagen|Say|Сказати|Söyle
+Satzkarten ausblenden|Hide phrase cards|Сховати картки|Kartları gizle
+Satzkarten zeigen|Show phrase cards|Показати картки|Kartları göster
+Vorlesen ausschalten|Switch off reading aloud|Вимкнути озвучення|Sesli okumayı kapat
+Kunden vorlesen lassen|Read the customer aloud|Озвучувати клієнта|Müşteriyi sesli oku
+Noch {0} Nachrichten|{0} messages left|Лишилося повідомлень: {0}|{0} mesaj kaldı
+Gespräch beenden, weiter zu Schritt 2|End the conversation, go to step 2|Завершити розмову, до кроку 2|Konuşmayı bitir, 2. adıma geç
+Gesprächssätze|Conversation phrases|Фрази для розмови|Konuşma cümleleri
+Fragen und Antworten (nicht jede ist gut)|Questions and answers (not all are good)|Запитання і відповіді (не всі добрі)|Sorular ve cevaplar (hepsi iyi değil)
+Was könnte die Ursache sein?|What could be the cause?|Яка може бути причина?|Neden ne olabilir?
+Wählen Sie 4 mögliche Ursachen, die zum Problem passen. Beginnen Sie mit der einfachsten.|Choose 4 possible causes that fit the problem. Start with the simplest.|Виберіть 4 можливі причини. Почніть із найпростішої.|Soruna uyan 4 olası neden seçin. En basitiyle başlayın.
+Theorien festlegen|Confirm theories|Підтвердити теорії|Teorileri onayla
+Die Zahl zeigt die Reihenfolge: 1 = zuerst prüfen. Noch einmal antippen entfernt die Auswahl.|The number shows the order: 1 = check first. Tap again to remove.|Число показує порядок: 1 = перевірити першим. Натисніть ще раз, щоб прибрати.|Sayı sırayı gösterir: 1 = önce kontrol et. Kaldırmak için tekrar dokunun.
+Auswahl leeren|Clear selection|Очистити вибір|Seçimi temizle
+Testen Sie Ihre Theorien|Test your theories|Перевірте свої теорії|Teorilerinizi test edin
+Einfache Tests zuerst. Lesen Sie jedes Ergebnis, bevor Sie weitermachen.|Simple tests first. Read every result before you go on.|Спершу прості тести. Читайте кожен результат, перш ніж іти далі.|Önce basit testler. Devam etmeden her sonucu okuyun.
+Testen|Test|Тест|Test et
+Was ist die Ursache?|What is the cause?|Яка причина?|Neden nedir?
+Richtig! Das ist die Ursache.|Correct! This is the cause.|Правильно! Це причина.|Doğru! Neden bu.
+Das ist nicht die Ursache. Testen Sie weiter oder stellen Sie eine neue Theorie auf.|This is not the cause. Keep testing or set up a new theory.|Це не причина. Тестуйте далі або висуньте нову теорію.|Neden bu değil. Test etmeye devam edin veya yeni teori kurun.
+Erstellen Sie den Aktionsplan|Create the action plan|Складіть план дій|Eylem planını oluşturun
+Wählen Sie nur die nötigen Schritte und bringen Sie sie in die richtige Reihenfolge.|Choose only the necessary steps and put them in the right order.|Виберіть лише потрібні кроки і розставте їх у правильному порядку.|Sadece gerekli adımları seçip doğru sıraya koyun.
+Der Plan hat noch nicht funktioniert. Sie haben einen zweiten Versuch.|The plan has not worked yet. You have a second try.|План ще не спрацював. У вас є друга спроба.|Plan henüz işe yaramadı. İkinci bir hakkınız var.
+Plan noch einmal umsetzen|Carry out the plan again|Виконати план ще раз|Planı tekrar uygula
+Plan umsetzen|Carry out the plan|Виконати план|Planı uygula
+Tippen Sie die Schritte in der Reihenfolge an, in der Sie arbeiten.|Tap the steps in the order in which you work.|Натискайте кроки в тому порядку, в якому працюєте.|Adımlara çalışma sırasına göre dokunun.
+So ist es richtig:|This is correct:|Правильно так:|Doğrusu şöyle:
+Der Plan hat funktioniert.|The plan worked.|План спрацював.|Plan işe yaradı.
+Ein Kollege hat geholfen. Das Problem ist jetzt gelöst.|A colleague helped. The problem is now solved.|Допоміг колега. Проблему розв'язано.|Bir meslektaş yardım etti. Sorun çözüldü.
+Prüfen und vorbeugen|Check and prevent|Перевірити і запобігти|Kontrol et ve önle
+Was prüfen Sie jetzt, und was empfehlen Sie, damit das Problem nicht wiederkommt? Wählen Sie alles Sinnvolle aus.|What do you check now, and what do you recommend so that the problem does not come back? Choose everything that makes sense.|Що ви зараз перевірите і що порадите, щоб проблема не повернулася? Виберіть усе доречне.|Şimdi neyi kontrol edersiniz ve sorun tekrarlamasın diye ne önerirsiniz? Mantıklı olan her şeyi seçin.
+Prüfung abschließen|Finish the check|Завершити перевірку|Kontrolü bitir
+Füllen Sie das Ticket aus|Fill in the ticket|Заповніть тікет|Bileti doldurun
+Andere Techniker sollen später verstehen, was passiert ist. Im Ticket dürfen Sie Fachwörter benutzen, in der Erklärung an den Kunden nicht.|Other technicians should understand later what happened. You may use technical terms in the ticket, but not in the explanation to the customer.|Інші техніки мають потім зрозуміти, що сталося. У тікеті терміни дозволені, у поясненні клієнту ні.|Diğer teknisyenler sonra ne olduğunu anlamalı. Bilette teknik terim kullanabilirsiniz, müşteriye açıklamada kullanamazsınız.
+Problem|Problem|Проблема|Sorun
+Ursache|Cause|Причина|Neden
+Durchgeführte Maßnahmen|Actions taken|Виконані заходи|Yapılan işlemler
+Verwendete Teile (falls nötig)|Parts used (if needed)|Використані деталі (за потреби)|Kullanılan parçalar (gerekirse)
+Zeitaufwand in Minuten|Time needed in minutes|Витрачений час у хвилинах|Harcanan süre (dakika)
+Erklärung an {0} (2 bis 3 einfache Sätze)|Explanation for {0} (2 to 3 simple sentences)|Пояснення для {0} (2-3 прості речення)|{0} için açıklama (2-3 basit cümle)
+Ticket abschließen|Close the ticket|Закрити тікет|Bileti kapat
+Informationen gesammelt|Information collected|Зібрана інформація|Toplanan bilgiler
+Kommunikation|Communication|Спілкування|İletişim
+Theorien|Theories|Теорії|Teoriler
+Tests und Ursache|Tests and cause|Тести і причина|Testler ve neden
+Aktionsplan|Action plan|План дій|Eylem planı
+Prüfung und Vorbeugung|Check and prevention|Перевірка і профілактика|Kontrol ve önleme
+Dokumentation|Documentation|Документація|Belgeleme
+{0} von 100 Punkten|{0} of 100 points|{0} зі 100 балів|100 üzerinden {0} puan
+Ticket gelöst.|Ticket solved.|Тікет розв'язано.|Bilet çözüldü.
+Ab 50 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.|The ticket is solved from 50 points. Try again.|Тікет розв'язано від 50 балів. Спробуйте ще раз.|Bilet 50 puandan itibaren çözülmüş sayılır. Tekrar deneyin.
+Das können Sie verbessern|What you can improve|Що можна покращити|Geliştirebilecekleriniz
+Ein perfektes Ticket|A perfect ticket|Ідеальний тікет|Mükemmel bir bilet
+Besser geht es nicht.|It cannot get better.|Краще не буває.|Daha iyisi olamaz.
+KI-Rückmeldung zum Gespräch holen|Get AI feedback on the conversation|Отримати відгук ШІ про розмову|Konuşma için yapay zekâ geri bildirimi al
+Die KI liest das Gespräch ...|The AI is reading the conversation ...|ШІ читає розмову ...|Yapay zekâ konuşmayı okuyor ...
+KI-Rückmeldung zum Gespräch|AI feedback on the conversation|Відгук ШІ про розмову|Konuşma için yapay zekâ geri bildirimi
+Die KI kann sich irren. Sie hat keinen Einfluss auf die Punkte.|The AI can be wrong. It has no effect on the points.|ШІ може помилятися. На бали він не впливає.|Yapay zekâ yanılabilir. Puanları etkilemez.
+Musterlösung ansehen|Show the model solution|Показати зразок розв'язку|Örnek çözümü göster
+Diese Angaben haben gefehlt|This information was missing|Цієї інформації бракувало|Bu bilgiler eksikti
+Theorien, einfach zuerst|Theories, simple first|Теорії, спершу прості|Teoriler, önce basitler
+Entscheidender Test|Decisive test|Вирішальний тест|Belirleyici test
+Erklärung für den Kunden|Explanation for the customer|Пояснення для клієнта|Müşteri için açıklama
+Noch einmal spielen|Play again|Зіграти ще раз|Tekrar oyna
+Zur Übersicht|Back to the overview|До огляду|Genel bakışa dön
+Suchen ...|Search ...|Пошук ...|Ara ...
+Alle Themen|All topics|Усі теми|Tüm konular
+Nichts gefunden.|Nothing found.|Нічого не знайдено.|Hiçbir şey bulunamadı.
+Klassen-Chat|Class chat|Чат класу|Sınıf sohbeti
+Alle in der Klasse und Ihre Lehrkräfte können mitlesen. Helfen Sie sich gegenseitig, aber verraten Sie keine Lösungen.|Everyone in your class and your teachers can read this. Help each other, but do not give away solutions.|Читати можуть усі в класі та вчителі. Допомагайте одне одному, але не розкривайте розв'язків.|Sınıftaki herkes ve öğretmenleriniz okuyabilir. Birbirinize yardım edin ama çözümleri söylemeyin.
+Noch keine Nachrichten.|No messages yet.|Ще немає повідомлень.|Henüz mesaj yok.
+Nachricht ...|Message ...|Повідомлення ...|Mesaj ...
+Senden|Send|Надіслати|Gönder
+Lehrkraft|Teacher|Учитель|Öğretmen
+Rangliste Ihrer Klasse|Ranking of your class|Рейтинг вашого класу|Sınıfınızın sıralaması
+Platz|Rank|Місце|Sıra
+Name|Name|Ім'я|Ad
+Gelöst|Solved|Розв'язано|Çözülen
+Sterne|Stars|Зірки|Yıldız
+Punkte|Points|Бали|Puan
+Keine Verbindung zum Server.|No connection to the server.|Немає з'єднання із сервером.|Sunucuyla bağlantı yok.
+Noch kein Ticket abgeschlossen.|No ticket finished yet.|Ще немає завершених тікетів.|Henüz biten bilet yok.
+Kunde ist zufrieden|Customer is happy|Клієнт задоволений|Müşteri memnun
+Kunde ist angespannt|Customer is tense|Клієнт напружений|Müşteri gergin
+Kunde ist verärgert|Customer is angry|Клієнт сердитий|Müşteri kızgın

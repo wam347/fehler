@@ -54,4 +54,4 @@ const spezial = id => SPEZIAL.find(s => s.id === id);
 const FOLGE = [...ALLE.map(f => f.id), ...SPEZIAL.map(s => s.id)];
 const titelVon = id => (fall(id) || spezial(id)).titel;
 
-module.exports = { LEVEL, ALLE, SPEZIAL, FOLGE, fall, spezial, titelVon, levelVon: id => id.slice(0, 4) };
+module.exports = { BACKUP, LEVEL, ALLE, SPEZIAL, FOLGE, fall, spezial, titelVon, levelVon: id => id.slice(0, 4) };

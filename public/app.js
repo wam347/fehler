@@ -4,49 +4,89 @@ try { laut = localStorage.laut === '1'; zeigKarten = localStorage.karten !== '0'
 const merk = (k, w) => { try { localStorage[k] = w; } catch {} };
 const ab = f => async (...a) => { try { await f(...a); } catch (e) { if (e.status === 401 && K) { K = V = null; anmeldung(); } toast(e.message); } };
 
+// ---------- Sprachwahl ----------
+let zuletzt = () => {};
+function sprachwahl() {
+  return h('select.sprache', { 'aria-label': 'Sprache', onchange: ab(async e => {
+    modus = e.target.value; merk('sprache', modus); document.documentElement.lang = modus === 'en' ? 'en' : 'de';
+    if (K) { if (V) { const id = V.id; K = await api('api/karte'); V = await api('api/versuch/' + id); spiel(); } else await start(); } else zuletzt();
+  }) }, [['de', 'Deutsch'], ['en', 'English'], ['de-uk', 'Deutsch + Українська'], ['de-tr', 'Deutsch + Türkçe']].map(([w, t]) => h('option', { value: w, selected: w === modus }, document.createTextNode(t))));
+}
+
 // ---------- Anmeldung ----------
 function anmeldung(neu) {
+  zuletzt = () => anmeldung(neu);
   const feld = (n, l, o = {}) => h('label', null, l, h('input', Object.assign({ name: n, required: true, autocomplete: 'off' }, o)));
+  const vorschau = h('p.klein'), zeig = () => { const f = form.elements, v = f.first.value.trim(), l = f.last.value.trim(); const gr = x => x.charAt(0).toUpperCase() + x.slice(1); vorschau.replaceChildren(v && l ? knoten(`Ihr Benutzername wird: ${gr(v)}.${gr(l.toLowerCase())}`) : ''); };
   const form = h('form.karte', { onsubmit: ab(async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const r = await api(neu ? 'api/registrieren' : 'api/anmelden', d); await start(); if (neu) willkommen(r.login); }) },
     h('div.tabs', null, h('button', { type: 'button', class: neu ? '' : 'an', onclick: () => anmeldung(false) }, 'Anmelden'), h('button', { type: 'button', class: neu ? 'an' : '', onclick: () => anmeldung(true) }, 'Neu registrieren')),
-    neu ? [feld('code', 'Klassencode (von der Lehrkraft)', { maxlength: 6, class: 'code' }), h('div.zwei', null, feld('first', 'Vorname'), feld('last', 'Nachname')), feld('pw', 'Passwort (mindestens 6 Zeichen)', { type: 'password', autocomplete: 'new-password' })]
-      : [feld('login', 'Benutzername (zum Beispiel Vorname.N)', { autocomplete: 'username' }), feld('pw', 'Passwort', { type: 'password', autocomplete: 'current-password' })],
+    neu ? [feld('code', 'Klassencode (von der Lehrkraft)', { maxlength: 6, class: 'code', autocapitalize: 'characters' }), feld('first', 'Vorname', { maxlength: 30, oninput: () => zeig() }), feld('last', 'Erster Buchstabe des Nachnamens', { maxlength: 3, class: 'kurz', oninput: () => zeig() }), vorschau, feld('pw', 'Passwort (mindestens 6 Zeichen)', { type: 'password', autocomplete: 'new-password' })]
+      : [feld('login', 'Benutzername (zum Beispiel Max.M)', { autocomplete: 'username', autocapitalize: 'none' }), feld('pw', 'Passwort', { type: 'password', autocomplete: 'current-password' })],
     h('button.haupt', null, neu ? 'Registrieren' : 'Anmelden'));
-  app.replaceChildren(h('main.login', null, h('section', null, h('img', { src: 'icon.svg', alt: '', width: '72' }), h('h1', null, 'Ticket offen'), h('p', null, 'Das Telefon klingelt. Ein Kunde hat ein Problem mit seinem PC. Finden Sie heraus, was los ist, und bleiben Sie dabei freundlich.'), h('p.klein', null, h('a', { href: 'admin' }, 'Zum Lehrerbereich'))), form));
+  app.replaceChildren(h('main.login', null, h('section', null, h('img', { src: 'icon.svg', alt: '', width: '72' }), h('h1', null, 'Ticket offen'), h('p', null, 'Das Telefon klingelt. Ein Kunde hat ein Problem mit seinem PC. Finden Sie heraus, was los ist, und bleiben Sie dabei freundlich.'), h('p', null, sprachwahl()), h('div.leiste', null, h('button.leise', { onclick: anleitung }, 'Anleitung'), h('button.leise', { onclick: () => lexikon() }, 'Lexikon'), h('a.leise', { href: 'admin' }, 'Zum Lehrerbereich'))), form));
 }
-function dialog(titel, ...inhalt) { const d = h('dialog', { onclose: () => d.remove() }, h('h2', null, titel), ...inhalt, h('button.haupt', { onclick: () => d.close() }, 'Verstanden')); document.body.append(d); d.showModal(); }
-const willkommen = l => dialog('Willkommen im IT-Service', h('p', null, 'Ihr Benutzername ist: ', h('b.mono', null, l)), h('p', null, 'Bitte notieren Sie ihn. Sie brauchen ihn beim nächsten Anmelden.'));
-const anleitung = () => dialog('So funktioniert es', h('ol', null, ['Problem identifizieren: Sprechen Sie mit dem Kunden. Stellen Sie offene Fragen (Was? Wann?) und geschlossene Fragen (Ja/Nein).', 'Theorie aufstellen: Wählen Sie mögliche Ursachen. Die einfachsten zuerst.', 'Theorie testen: Führen Sie Tests durch und nennen Sie die Ursache. Auch hier: einfach vor schwierig.', 'Plan umsetzen: Bringen Sie die richtigen Schritte in die richtige Reihenfolge. Denken Sie an die Datensicherung.', 'Funktion prüfen: Was testen Sie am Ende? Was beugt vor?', 'Dokumentieren: Füllen Sie das Ticket aus und erklären Sie dem Kunden die Lösung ohne Fachwörter.'].map(t => { const [a, ...b] = t.split(':'); return h('li', null, h('b', null, a + ':'), b.join(':')); })), h('p', null, 'Ab 50 Punkten öffnet sich der nächste Fall. Sie können jeden Fall wiederholen. Das beste Ergebnis zählt.'));
+function dialog(titel, ...inhalt) { const d = h('dialog', { onclose: () => d.remove() }, h('h2', null, titel), ...inhalt, h('button.haupt', { onclick: () => d.close() }, 'Schließen')); document.body.append(d); d.showModal(); return d; }
+const willkommen = l => dialog('Willkommen im IT-Service', h('p', null, 'Ihr Benutzername ist:', ' ', h('b.mono', null, l)), h('p', null, 'Bitte notieren Sie ihn. Sie brauchen ihn beim nächsten Anmelden.'));
+const anleitung = () => dialog('So funktioniert es', h('ol', null, ['Problem identifizieren: Sprechen Sie mit dem Kunden. Stellen Sie offene Fragen (Was? Wann?) und geschlossene Fragen (Ja/Nein).', 'Theorie aufstellen: Wählen Sie mögliche Ursachen. Die einfachsten zuerst.', 'Theorie testen: Führen Sie Tests durch und nennen Sie die Ursache. Auch hier: einfach vor schwierig.', 'Plan umsetzen: Bringen Sie die richtigen Schritte in die richtige Reihenfolge. Denken Sie an die Datensicherung.', 'Funktion prüfen: Was testen Sie am Ende? Was beugt vor?', 'Dokumentieren: Füllen Sie das Ticket aus und erklären Sie dem Kunden die Lösung ohne Fachwörter.'].map(t => h('li', null, t))), h('p', null, 'Unbekannte Wörter finden Sie im Lexikon.'), modus !== 'de' && h('p', null, 'Schreiben Sie Ihre Fragen auf Deutsch. Die zweite Sprache hilft Ihnen beim Verstehen.'), h('p', null, 'Ab 50 Punkten öffnet sich der nächste Fall. Sie können jeden Fall wiederholen. Das beste Ergebnis zählt.'));
+
+// ---------- Lexikon ----------
+function lexikon(level = '') {
+  const i = { en: 3, 'de-uk': 4, 'de-tr': 5 }[modus], begriff = l => i && l[6] ? l[6].split(';')[i - 3] : '', liste = h('div.lexliste');
+  const suche = h('input', { type: 'search', placeholder: 'Suchen ...', 'aria-label': 'Suchen ...', oninput: () => zeig() });
+  const wahlL = h('select', { 'aria-label': 'Alle Themen', onchange: () => zeig() }, h('option', { value: '' }, document.createTextNode(haupt1('Alle Themen'))), [...new Set(LEXIKON.map(l => l[0]))].map(l => h('option', { value: l, selected: l === level }, document.createTextNode(l))));
+  const zeig = () => { const q = suche.value.trim().toLowerCase(), tr = LEXIKON.filter(l => (!wahlL.value || l[0] === wahlL.value) && (!q || [l[1], l[2], i && l[i], l[6]].join(' ').toLowerCase().includes(q)));
+    liste.replaceChildren(...(tr.length ? tr.map(l => h('div', null, h('h3', null, document.createTextNode(modus === 'en' ? begriff(l) || l[1] : l[1]), ' ', i > 3 && begriff(l) && h('span.t3', { lang: zweit() }, document.createTextNode(begriff(l) + ' ')), h('span.mono.klein', null, l[0])), h('p', null, document.createTextNode(modus === 'en' ? l[3] : l[2])), i > 3 && h('p.t2', { lang: zweit() }, document.createTextNode(l[i])))) : [h('p', null, 'Nichts gefunden.')])); };
+  zeig(); dialog('Lexikon', h('div.zwei', null, suche, wahlL), liste);
+}
+// ---------- Rangliste und Chat ----------
+async function rangliste() {
+  const r = await api('api/rangliste');
+  dialog('Rangliste Ihrer Klasse', r.liste.length ? h('table.rang', null, h('thead', null, h('tr', null, ['Platz', 'Name', 'Gelöst', 'Sterne', 'Punkte'].map(t => h('th', null, t)))), h('tbody', null, r.liste.map(x => h('tr', { class: x.id === r.ich ? 'ich' : '' }, [x.platz, x.name, x.geloest, x.sterne, x.punkte].map(w => h('td', null, document.createTextNode(w))))))) : h('p', null, 'Noch kein Ticket abgeschlossen.'));
+}
+let chatTimer = null, chatSeit = 0; try { chatSeit = Number(localStorage.chatSeit) || 0; } catch {}
+async function chat() {
+  const box = h('div.verlauf.chat', { tabindex: '0' }), feld = h('input', { maxlength: 300, placeholder: 'Nachricht ...', 'aria-label': 'Nachricht ...', autocomplete: 'off' }); let stand = '';
+  const zeig = r => { const neu = JSON.stringify(r.nachrichten.map(n => n.id)); if (neu === stand) return; stand = neu;
+    box.replaceChildren(...(r.nachrichten.length ? r.nachrichten.map(n => h('div.msg.' + (n.vonId === r.ich ? 't' : 'k'), null, h('small.von', null, document.createTextNode(n.name), n.lehrer && [' · ', 'Lehrkraft']), document.createTextNode(n.text))) : [h('p.klein', null, 'Noch keine Nachrichten.')])); box.scrollTop = 1e6;
+    if (r.nachrichten.length) { chatSeit = r.nachrichten.at(-1).zeit; merk('chatSeit', chatSeit); punktChat(false); } };
+  const r = await api('api/chat');
+  const d = dialog('Klassen-Chat', h('p.klein', null, 'Alle in der Klasse und Ihre Lehrkräfte können mitlesen. Helfen Sie sich gegenseitig, aber verraten Sie keine Lösungen.'), box, h('form.eingabe', { onsubmit: ab(async e => { e.preventDefault(); if (!feld.value.trim()) return; const r = await api('api/chat', { text: feld.value }); feld.value = ''; zeig(r); }) }, feld, h('button.haupt', null, 'Senden')));
+  zeig(r); feld.focus();
+  const t = setInterval(async () => { try { zeig(await api('api/chat')); } catch {} }, 4000); d.addEventListener('close', () => clearInterval(t));
+}
+const punktChat = an => document.querySelectorAll('.chatknopf').forEach(b => b.classList.toggle('neu', an));
+async function chatPruefen() { if (!K || !K.chat || document.hidden) return; try { const r = await api('api/chat?seit=' + chatSeit); punktChat(r.nachrichten.some(n => n.vonId !== r.ich)); } catch {} }
+setInterval(chatPruefen, 20000);
 
 // ---------- Übersicht ----------
-async function start() { K = await api('api/karte'); V = null; uebersicht(); }
-const kopf = (...mitte) => h('header.kopf', null, h('a.marke', { href: '#', onclick: ab(async e => { e.preventDefault(); await start(); }) }, h('img', { src: 'icon.svg', alt: '', width: '30' }), 'Ticket offen'), h('div.mitte', null, ...mitte), h('button.leise', { onclick: anleitung }, 'Anleitung'), h('button.leise', { onclick: ab(async () => { await api('api/abmelden', {}); K = null; anmeldung(); }) }, 'Abmelden'));
+async function start() { K = await api('api/karte'); V = null; uebersicht(); chatPruefen(); }
+const kopf = (...mitte) => h('header.kopf', null, h('a.marke', { href: '#', onclick: ab(async e => { e.preventDefault(); await start(); }) }, h('img', { src: 'icon.svg', alt: '', width: '30' }), 'Ticket offen'), h('div.mitte', null, ...mitte), h('nav', null, h('button.leise', { onclick: anleitung }, 'Anleitung'), h('button.leise', { onclick: () => lexikon(V ? V.fall.slice(0, 4) : '') }, 'Lexikon'), K.rangliste && h('button.leise', { onclick: ab(rangliste) }, 'Rangliste'), K.chat && h('button.leise.chatknopf', { onclick: ab(chat) }, 'Chat'), sprachwahl(), h('button.leise', { onclick: ab(async () => { await api('api/abmelden', {}); K = V = null; anmeldung(); }) }, 'Abmelden')));
 function uebersicht() {
   const alle = K.level.filter(l => l.frei).flatMap(l => l.faelle), fertig = alle.filter(f => f.beste && f.beste.summe >= 50), naechster = alle.find(f => f.laufend) || alle.find(f => f.offen && !(f.beste && f.beste.summe >= 50));
   app.replaceChildren(kopf(`${K.login} · ${K.klasse}`), h('main.seite', null,
-    h('div.anfang', null, h('div', null, h('h1', null, `Hallo ${K.name}`), h('p', null, `${fertig.length} von ${alle.length} Tickets gelöst, ${alle.reduce((a, f) => a + (f.beste ? f.beste.sterne : 0), 0)} Sterne gesammelt.`, K.ki ? ' Die Kunden werden von einer KI gespielt. Geben Sie bitte keine persönlichen Daten ein.' : '')),
+    h('div.anfang', null, h('div', null, h('h1', null, `Hallo ${K.name}`), h('p', null, `${fertig.length} von ${alle.length} Tickets gelöst, ${alle.reduce((a, f) => a + (f.beste ? f.beste.sterne : 0), 0)} Sterne gesammelt.`), K.ki && h('p.klein', null, 'Die Kunden werden von einer KI gespielt. Geben Sie bitte keine persönlichen Daten ein.')),
       naechster && h('button.haupt.gross', { onclick: ab(() => oeffne(naechster)) }, naechster.laufend ? 'Ticket fortsetzen' : 'Nächstes Ticket annehmen', h('small', null, naechster.titel))),
-    K.level.filter(l => l.frei).map(l => h('section.level', null, h('div.levelkopf', null, h('span.nr', null, l.id), h('h2', null, l.titel), h('p', null, l.text)),
-      h('div.tickets', null, l.faelle.map(f => h('button.ticket', { class: f.beste && f.beste.summe >= 50 ? 'ok' : f.laufend ? 'lauf' : '', disabled: !f.offen, onclick: ab(() => oeffne(f)) }, h('span.mono', null, f.id), h('b', null, f.titel), h('span', null, f.kunde), h('span.fuss', null, !f.offen ? 'Noch gesperrt' : f.laufend ? 'In Arbeit' : f.beste ? [sterne(f.beste.sterne), ` ${f.beste.summe} Punkte`] : 'Offen'))))))));
+    K.level.map(l => h('section.level', { class: l.frei ? '' : 'zu' }, h('div.levelkopf', null, h('span.nr', null, l.id), h('h2', null, l.titel), h('p', null, l.frei ? l.text : ['🔒 ', 'Noch nicht freigegeben'])), l.frei &&
+      h('div.tickets', null, l.faelle.map(f => h('button.ticket', { class: f.beste && f.beste.summe >= 50 ? 'ok' : f.laufend ? 'lauf' : '', disabled: !f.offen, onclick: ab(() => oeffne(f)) }, h('span.mono', null, f.id), h('b', null, f.titel), h('span', null, typeof f.kunde === 'string' ? f.kunde : [f.kunde[0], ', ', f.kunde[1]]), h('span.fuss', null, !f.offen ? 'Noch gesperrt' : f.laufend ? 'In Arbeit' : f.beste ? [sterne(f.beste.sterne), ' ', `${f.beste.summe} Punkte`] : 'Offen'))))))));
   scrollTo(0, 0);
 }
 async function oeffne(f) { const id = f.laufend || (await api('api/start', { fall: f.id })).id; V = await api('api/versuch/' + id); wahl = []; entwurf = {}; spiel(true); }
 
 // ---------- Spiel ----------
 const tu = async (was, d) => { V = await api(`api/versuch/${V.id}/${was}`, d || {}); };
-function vorlesen(t) { if (!laut || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; const st = speechSynthesis.getVoices().find(v => v.lang === 'de-DE' && v.localService); if (st) u.voice = st; u.pitch = V.kunde.g === 'w' ? 1.15 : .85; speechSynthesis.speak(u); }
+function vorlesen(t) { if (!laut || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(haupt1(t)); u.lang = modus === 'en' ? 'en-US' : 'de-DE'; const st = speechSynthesis.getVoices().find(v => v.lang === u.lang && v.localService); if (st) u.voice = st; u.pitch = V.kunde.g === 'w' ? 1.15 : .85; speechSynthesis.speak(u); }
 function spiel(neu) {
   if (V.schritt === 7) return auswertung();
   const k = V.kunde, farbe = V.zuf >= 65 ? 'gut' : V.zuf >= 40 ? 'mittel' : 'schlecht';
   app.replaceChildren(kopf(h('span.mono', null, V.fall), ' ', V.titel),
     h('ol.schritte', null, V.schritte.map((s, i) => h('li', { class: i + 1 < V.schritt ? 'fertig' : i + 1 === V.schritt ? 'an' : '', 'aria-current': i + 1 === V.schritt ? 'step' : null }, h('b', null, i + 1), h('span', null, s)))),
     h('main.spiel', null,
-      h('aside.kunde', null, h('div.bild', { html: gesicht(k, V.zuf) }), h('div', null, h('h2', null, k.n), h('p', null, k.f), h('p.klein', null, `${k.k} · ${k.tel}`),
+      h('aside.kunde', null, h('div.bild', { html: gesicht(k, V.zuf) }), h('div', null, h('h2', null, k.n), h('p', null, k.f), h('p.klein', null, k.k), h('p.klein', null, k.tel),
         h('div.balken.' + farbe, { role: 'meter', 'aria-valuenow': String(V.zuf), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Zufriedenheit' }, h('i', { style: `width:${V.zuf}%` })), h('p.klein', null, `Zufriedenheit ${Math.round(V.zuf)} %`), V.hinweis && h('p.hinweis', null, V.hinweis))),
       h('section.arbeit', null, [null, gespraech, sTheorie, sTest, sPlan, sCheck, sDoku][V.schritt]()),
       h('aside.ticketblock', null, h('h3', null, 'Ihr Notizblock'), V.notizen.length ? h('dl', null, V.notizen.map(n => [h('dt', null, n.label), h('dd', null, n.text)])) : h('p.klein', null, 'Hier stehen die Angaben des Kunden, sobald Sie danach fragen.'),
         V.meineTheorien && [h('h3', null, 'Ihre Theorien'), h('ol', null, V.meineTheorien.map(t => h('li', null, t)))], V.ursache && [h('h3', null, 'Gefundene Ursache'), h('p', null, V.ursache)],
-        V.schritt > 1 && h('p.klein', null, `Arbeitszeit bisher: ${V.minuten} Minuten`), V.schritt > 1 && h('details', null, h('summary', null, 'Gespräch nachlesen'), V.verlauf.map(m => h('p.klein', null, h('b', null, m.von === 'k' ? k.n + ': ' : 'Sie: '), m.text))))));
+        V.schritt > 1 && h('p.klein', null, `Arbeitszeit bisher: ${V.minuten} Minuten`), V.schritt > 1 && h('details', null, h('summary', null, 'Gespräch nachlesen'), V.verlauf.map(m => h('p.klein', null, h('b', null, m.von === 'k' ? [k.n, ':'] : 'Sie:'), ' ', m.von === 'k' ? m.text : document.createTextNode(m.text)))))));
   if (neu) scrollTo(0, 0);
   if (V.schritt === 1) { const l = $('.verlauf'); l.scrollTop = l.scrollHeight; if (neu) vorlesen(V.verlauf.at(-1).text); if (matchMedia('(hover:hover)').matches) $('.eingabe input').focus(); }
 }
@@ -54,13 +94,13 @@ const kopfteil = (t, p) => [h('h2', null, t), h('p.auftrag', null, p)];
 function gespraech() {
   const sagen = ab(async (text, karte) => {
     text = text.trim(); if (!text || $('.tippt')) return;
-    $('.verlauf').append(h('div.msg.t', null, text), h('div.msg.k.tippt', { 'aria-label': 'Kunde antwortet' }, h('i'), h('i'), h('i'))); $('.verlauf').scrollTop = 1e6;
+    $('.verlauf').append(h('div.msg.t', null, document.createTextNode(text)), h('div.msg.k.tippt', { 'aria-label': 'Kunde antwortet' }, h('i'), h('i'), h('i'))); $('.verlauf').scrollTop = 1e6;
     try { await tu('sagen', { text, karte }); } catch (e) { spiel(); $('.eingabe input').value = text; throw e; }
     spiel(); vorlesen(V.verlauf.at(-1).text);
   });
-  const knopf = t => h('button', { type: 'button', onclick: () => sagen(t, true) }, t);
+  const knopf = t => h('button', { type: 'button', onclick: () => sagen(haupt1(t), true) }, t);
   return [...kopfteil('Sprechen Sie mit dem Kunden', 'Finden Sie heraus, was passiert ist. Schreiben Sie eigene Sätze oder nutzen Sie die Satzkarten. Achtung: Nicht jede Karte ist gut.'),
-    h('div.verlauf', { tabindex: '0' }, V.verlauf.map(m => [h('div.msg.' + m.von, null, m.text), m.hinweis && h('div.rueck', null, m.hinweis)])),
+    h('div.verlauf', { tabindex: '0' }, V.verlauf.map(m => [h('div.msg.' + m.von, null, m.von === 'k' ? m.text : document.createTextNode(m.text)), m.hinweis && h('div.rueck', null, [].concat(m.hinweis).map(x => h('div', null, x)))])),
     h('form.eingabe', { onsubmit: e => { e.preventDefault(); sagen(e.target.t.value, false); } }, h('input', { name: 't', maxlength: 500, placeholder: 'Ihre Frage oder Antwort ...', 'aria-label': 'Nachricht an den Kunden', autocomplete: 'off' }), h('button.haupt', null, 'Sagen')),
     h('div.leiste', null, h('button.leise', { onclick: () => { zeigKarten = !zeigKarten; merk('karten', zeigKarten ? '1' : '0'); spiel(); } }, zeigKarten ? 'Satzkarten ausblenden' : 'Satzkarten zeigen'),
       window.speechSynthesis && h('button.leise', { onclick: () => { laut = !laut; merk('laut', laut ? '1' : '0'); if (!laut) speechSynthesis.cancel(); spiel(); if (laut) vorlesen(V.verlauf.at(-1).text); } }, laut ? 'Vorlesen ausschalten' : 'Kunden vorlesen lassen'),
@@ -94,12 +134,13 @@ function auswertung() {
   const zeigKi = () => ki.replaceChildren(V.kiFeedback ? h('div.meldung', null, h('b', null, 'KI-Rückmeldung zum Gespräch'), h('p.um', null, V.kiFeedback), h('p.klein', null, 'Die KI kann sich irren. Sie hat keinen Einfluss auf die Punkte.')) : V.ki ? h('button.zweit', { onclick: holKi }, 'KI-Rückmeldung zum Gespräch holen') : '');
   zeigKi();
   app.replaceChildren(kopf(h('span.mono', null, V.fall), ' ', V.titel), h('main.seite.schmal', null,
-    h('div.ergebnis', null, h('div.bild', { html: gesicht(V.kunde, V.zuf) }), h('div', null, h('p.stimme', null, `„${V.stimme}“`), h('h1', null, `${V.summe} von 100 Punkten`), sterne(V.sterne), h('p', null, V.summe >= 50 ? 'Ticket gelöst.' : 'Ab 50 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.'))),
+    h('div.ergebnis', null, h('div.bild', { html: gesicht(V.kunde, V.zuf) }), h('div', null, h('p.stimme', null, V.stimme), h('h1', null, `${V.summe} von 100 Punkten`), sterne(V.sterne), h('p', null, V.summe >= 50 ? 'Ticket gelöst.' : 'Ab 50 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.'))),
     h('table.punkte', null, h('tbody', null, Object.keys(V.max).map(k => h('tr', null, h('th', null, NAMEN[k]), h('td', null, h('div.balken', { class: V.punkte[k] / V.max[k] >= .7 ? 'gut' : V.punkte[k] / V.max[k] >= .4 ? 'mittel' : 'schlecht' }, h('i', { style: `width:${V.punkte[k] / V.max[k] * 100}%` }))), h('td.mono', null, `${String(V.punkte[k]).replace('.', ',')} / ${V.max[k]}`))))),
     V.tipps.length ? h('section', null, h('h2', null, 'Das können Sie verbessern'), h('ul', null, V.tipps.map(t => h('li', null, t)))) : h('section', null, h('h2', null, 'Ein perfektes Ticket'), h('p', null, 'Besser geht es nicht.')),
     ki,
-    h('details.loesung', null, h('summary', null, 'Musterlösung ansehen'), h('h3', null, 'Ursache'), h('p', null, V.ursache), V.verpasst.length > 0 && [h('h3', null, 'Diese Angaben haben gefehlt'), h('ul', null, V.verpasst.map(x => h('li', null, h('b', null, x.label + ': '), x.frage)))], h('h3', null, 'Theorien, einfach zuerst'), h('ol', null, V.musterTheorien.map(t => h('li', null, t))), h('h3', null, 'Entscheidender Test'), h('ul', null, V.schluesselTests.map(t => h('li', null, t))), h('h3', null, 'Aktionsplan'), V.planInfo.muster && h('ol', null, V.planInfo.muster.map(t => h('li', null, t))), h('h3', null, 'Prüfung und Vorbeugung'), h('ul', null, V.musterCheck.map(t => h('li', null, t))), h('h3', null, 'Erklärung für den Kunden'), h('p', null, V.muster)),
+    h('details.loesung', null, h('summary', null, 'Musterlösung ansehen'), h('h3', null, 'Ursache'), h('p', null, V.ursache), V.verpasst.length > 0 && [h('h3', null, 'Diese Angaben haben gefehlt'), h('ul', null, V.verpasst.map(x => h('li', null, h('b', null, x.label), ' ', x.frage)))], h('h3', null, 'Theorien, einfach zuerst'), h('ol', null, V.musterTheorien.map(t => h('li', null, t))), h('h3', null, 'Entscheidender Test'), h('ul', null, V.schluesselTests.map(t => h('li', null, t))), h('h3', null, 'Aktionsplan'), V.planInfo.muster && h('ol', null, V.planInfo.muster.map(t => h('li', null, t))), h('h3', null, 'Prüfung und Vorbeugung'), h('ul', null, V.musterCheck.map(t => h('li', null, t))), h('h3', null, 'Erklärung für den Kunden'), h('p', null, V.muster)),
     h('div.leiste', null, h('button.zweit', { onclick: ab(() => oeffne({ id: V.fall })) }, 'Noch einmal spielen'), h('button.haupt', { onclick: ab(start) }, 'Zur Übersicht'))));
   scrollTo(0, 0);
 }
+document.documentElement.lang = modus === 'en' ? 'en' : 'de';
 start().catch(e => { anmeldung(); if (e.status !== 401) toast(e.message); });

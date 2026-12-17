@@ -11,7 +11,7 @@ services:
       - "${WEB_PORT:-8097}:8080"
     environment:
       TZ: Europe/Berlin
-      ADMIN_PASSWORT: ${ADMIN_PASSWORT:?Bitte ADMIN_PASSWORT in Portainer setzen}
+      ADMIN_PASSWORT: ${ADMIN_PASSWORT:-lehrer}   # nur für den ersten Start, muss beim Anmelden geändert werden
       KI_URL: ${KI_URL:-}           # z. B. http://192.168.x.x:11434/v1 oder https://api.mistral.ai/v1
       KI_MODELL: ${KI_MODELL:-}     # z. B. gemma4:e4b oder mistral-small-latest
       KI_KEY: ${KI_KEY:-}           # nur bei Online-Anbietern nötig

@@ -1,6 +1,7 @@
 // Spiellogik: Gespräch auswerten, 6 Schritte bewerten. Arbeitet immer gleich, mit und ohne KI.
 'use strict';
 const { fall, spezial, ALLE } = require('./levels');
+const EN = require('./sprachen/englisch'), { finde } = require('./texte');
 
 const MAX = { infos: 20, komm: 20, theorie: 10, test: 20, plan: 15, check: 5, doku: 10 };
 const SCHRITTE = ['Problem identifizieren', 'Theorie aufstellen', 'Theorie testen', 'Plan umsetzen', 'Funktion prüfen', 'Dokumentieren'];
@@ -30,23 +31,33 @@ const KOMM = {
   schuld: /(selbst schuld|ihre schuld|deine schuld|haben sie (etwa|da etwa|denn wieder)|was haben sie (da|denn) (wieder|schon wieder|angestellt)|kaputt ?gemacht|wieso haben sie nicht|warum haben sie nicht|hätten sie (mal|halt|doch)|(das )?weiß doch jeder|selber schuld)/i,
   klein: /(nicht so schlimm|halb so wild|stellen sie sich nicht|stell dich nicht|ist doch nichts|übertreib|regen sie sich|jetzt beruhigen sie sich|das ist doch ganz einfach|pech gehabt)/i,
   grob: /(idiot|dumm|blöd|depp|trottel|doof|halt die|klappe|nerv(en|t|st)? (sie |du )?(mich|nicht)|keine ahnung haben|scheiß|arsch|unfähig)/i,
+  name: /(wie heißen|ihr(en)? name|mit wem|telefonnummer|rückruf|kontaktdaten|sie erreichen)/i,
+  kabel: /(kabel|stecker|steckdose|eingesteckt|eingeschaltet|strom)/i,
   passwort: /((nennen|sagen|geben|schicken|verraten|diktieren) sie mir (bitte )?(mal )?(ihr|das|ihre) (passwort|kennwort|pin|zugangsdaten)|wie (lautet|ist) (ihr|das) (passwort|kennwort)|was ist ihr passwort)/i,
 };
 const FACH = ['BIOS', 'UEFI', 'DHCP', 'DNS', 'Gateway', 'POST', 'RAM', 'Firmware', 'CMOS', 'MBR', 'GPT', 'Bluescreen', 'BSOD', 'Spooler', 'TCP/IP', 'IP-Adresse', 'Cache', 'Kernel', 'SSID', 'Access Point', 'GPU', 'CPU', 'SMART', 'HDD', 'NIC', 'PCIe', 'SATA', 'ipconfig', 'Bootsektor', 'Bootreihenfolge', 'Beep-Code', 'Partition', 'HOSTS-Datei', 'Spyware', 'Fixiereinheit', 'Peripherie', 'MAC-Adresse', 'chkdsk', 'bootrec', 'Wärmeleitpaste', 'Mainboard', 'Onboard', 'Malware', 'Proxy', 'Subnetz'];
-const FACH_RE = FACH.map(w => [w, new RegExp('(^|[^\\wäöüß])' + w.replace(/[/-]/g, '[ /-]?') + '(s|n|en|e)?(?![\\wäöüß])', ['POST', 'SMART', 'RAM', 'NIC', 'MAC'].includes(w) ? '' : 'i')]);
+const fachRe = w => [w, new RegExp('(^|[^\\wäöüß])' + w.replace(/[/-]/g, '[ /-]?') + '(s|n|en|e)?(?![\\wäöüß])', ['POST', 'SMART', 'RAM', 'NIC', 'MAC'].includes(w) ? '' : 'i')];
+const FACH_RE = FACH.map(fachRe), FACH_EN = [...FACH, ...EN.fach].map(fachRe);
+// Im englischen Modus gelten englische Suchmuster
+const kommRe = (k, lang) => lang === 'en' ? EN.komm[k] : KOMM[k];
+const themaRe = (t, lang) => lang === 'en' ? EN.themen[t.id] : t.re;
+const xRe = (f, x, lang) => lang === 'en' && EN.x[`${f.id}:${x.id}`] || x.re;
+const offenRe = lang => lang === 'en' ? EN.offen : OFFEN, erklaertRe = lang => lang === 'en' ? EN.erklaert : ERKLAERT;
 const ERKLAERT = /(das ist|das sind|das heißt|also (das|der|die)|damit meine ich|gemeint ist|nämlich|\(.+\))/i;
 const OFFEN = /(^|[\s,.!?])(was|wann|wie|welche[nmrs]?|wo|wer|warum|wieso|woran|wodurch|beschreiben|schildern|erzählen)([\s,.!?]|$)/i;
 
-function fachwoerter(text, f) {
-  const kennt = [f.start, ...Object.values(f.i), ...f.x.map(x => x.a)].join(' ');
-  return FACH_RE.filter(([, re]) => re.test(text) && !re.test(kennt)).map(([w]) => w);
+function fachwoerter(text, f, lang) {
+  let kennt = [f.start, ...Object.values(f.i), ...f.x.map(x => x.a)];
+  if (lang === 'en') kennt = kennt.map(t => finde(t, 'en') || t);
+  kennt = kennt.join(' ');
+  return (lang === 'en' ? FACH_EN : FACH_RE).filter(([, re]) => re.test(text) && !re.test(kennt)).map(([w]) => w);
 }
 const istLaie = (f, s) => f.kunde.t === 'laie' || !!(s && s.laie);
 
 // Wählt die passenden Auskünfte des Kunden
-function themenVon(text, f) {
-  const extra = f.x.filter(x => x.re.test(text)).map(x => x.id);
-  let std = THEMEN.filter(t => t.re.test(text)).map(t => t.id);
+function themenVon(text, f, lang) {
+  const extra = f.x.filter(x => xRe(f, x, lang).test(text)).map(x => x.id);
+  let std = THEMEN.filter(t => themaRe(t, lang).test(text)).map(t => t.id);
   if (extra.length) std = std.filter(t => ['seit', 'versucht', 'daten'].includes(t));
   if (std.length > 1) std = std.filter(t => t !== 'was');
   return [...extra, ...std];
@@ -62,51 +73,55 @@ function neu(fallId, seed, id) {
     const pool = ALLE.filter(x => !x.id.startsWith('7000') && !(s.laie && x.kunde.t === 'profi'));
     f = pool[Math.floor(zufall(seed)() * pool.length)];
   }
-  const start = s ? `${typeof s.start === 'function' ? s.start(f) : s.start} ${f.start}` : f.start;
+  const teile = s ? [typeof s.start === 'function' ? s.start(f) : s.start, f.start] : [f.start];
   return { id, fall: fallId, basis: f.id, seed, schritt: 1, zuf: s ? s.zuf : START_ZUF[f.kunde.m] || 60, minuten: 0, beginn: Date.now(),
-    verlauf: [{ von: 'k', text: start }], themen: [], komm: { n: 0, eigen: 0, offen: 0, zu: 0, fach: [], minus: 0 },
+    verlauf: [{ von: 'k', text: teile.join(' '), teile }], themen: [], komm: { n: 0, eigen: 0, offen: 0, zu: 0, fach: [], minus: 0 },
     theorien: null, tests: [], diagnosen: [], plaene: [], check: null, doku: null, punkte: {}, tipps: [] };
 }
 
 // ---------- Schritt 1: Gespräch ----------
-function analysiere(v, f, s, text, karte) {
+function analysiere(v, f, s, text, karte, lang) {
+  const ist = k => kommRe(k, lang).test(text);
   const k = v.komm, erste = k.n === 0, hinweise = [];
   let vor = '', dz = 0;
   k.n++; if (!karte) k.eigen++;
   const fragen = (text.match(/\?/g) || []).length;
-  const frage = fragen > 0 || THEMEN.some(t => t.re.test(text)) && OFFEN.test(text);
-  if (KOMM.gruss.test(text) && erste) { k.gruss = true; dz += 4; }
+  const frage = fragen > 0 || THEMEN.some(t => themaRe(t, lang).test(text)) && offenRe(lang).test(text);
+  if (ist('gruss') && erste) { k.gruss = true; dz += 4; }
   if (erste && !k.gruss) { dz -= 3; hinweise.push('Beginnen Sie mit einer Begrüßung und Ihrem Namen.'); }
   if (text.toLowerCase().includes(f.kunde.n.split(' ').pop().toLowerCase()) && !k.name) { k.name = true; dz += 3; }
-  if (KOMM.empathie.test(text)) { if (!k.empathie) dz += 6; else if (dz < 8) dz += 1; k.empathie = true; }
-  if (KOMM.zusammen.test(text)) { if (!k.zusammen) dz += 5; k.zusammen = true; }
-  if (KOMM.schritt.test(text)) { if (!k.schritt) dz += 3; k.schritt = true; }
-  if (frage) { if (OFFEN.test(text)) k.offen++; else k.zu++; }
+  if (ist('empathie')) { if (!k.empathie) dz += 6; else if (dz < 8) dz += 1; k.empathie = true; }
+  if (ist('zusammen')) { if (!k.zusammen) dz += 5; k.zusammen = true; }
+  if (ist('schritt')) { if (!k.schritt) dz += 3; k.schritt = true; }
+  if (frage) { if (offenRe(lang).test(text)) k.offen++; else k.zu++; }
   let boese = null;
-  if (KOMM.grob.test(text)) { dz -= 20; k.minus += 8; boese = 'Wie reden Sie denn mit mir? So geht das nicht!'; hinweise.push('Beleidigungen sind im Kundengespräch nie erlaubt.'); }
-  else if (KOMM.passwort.test(text)) { dz -= 8; k.minus += 4; boese = 'Mein Passwort? Das sage ich Ihnen nicht am Telefon!'; hinweise.push('Fragen Sie nie nach Passwörtern.'); }
-  else if (KOMM.schuld.test(text)) { dz -= 12; k.minus += 5; boese = 'Wollen Sie sagen, dass ich schuld bin? Ich brauche Hilfe, keine Vorwürfe!'; hinweise.push('Weisen Sie dem Kunden keine Schuld zu.'); }
-  else if (KOMM.klein.test(text)) { dz -= 8; k.minus += 3; boese = 'Für mich ist das sehr wohl ein Problem!'; hinweise.push('Spielen Sie das Problem nicht herunter.'); }
-  const fach = istLaie(f, s) && !ERKLAERT.test(text) ? fachwoerter(text, f) : [];
-  if (fach.length) { k.fach.push(...fach); dz -= s && s.laie ? 8 : 4; vor = `${fach[0]}? Das sagt mir nichts. `; hinweise.push(`Fachwort „${fach[0]}“: Erklären Sie es einfach oder lassen Sie es weg.`); }
-  let themen = boese ? [] : themenVon(text, f);
+  if (ist('grob')) { dz -= 20; k.minus += 8; boese = 'Wie reden Sie denn mit mir? So geht das nicht!'; hinweise.push('Beleidigungen sind im Kundengespräch nie erlaubt.'); }
+  else if (ist('passwort')) { dz -= 8; k.minus += 4; boese = 'Mein Passwort? Das sage ich Ihnen nicht am Telefon!'; hinweise.push('Fragen Sie nie nach Passwörtern.'); }
+  else if (ist('schuld')) { dz -= 12; k.minus += 5; boese = 'Wollen Sie sagen, dass ich schuld bin? Ich brauche Hilfe, keine Vorwürfe!'; hinweise.push('Weisen Sie dem Kunden keine Schuld zu.'); }
+  else if (ist('klein')) { dz -= 8; k.minus += 3; boese = 'Für mich ist das sehr wohl ein Problem!'; hinweise.push('Spielen Sie das Problem nicht herunter.'); }
+  const fach = istLaie(f, s) && !erklaertRe(lang).test(text) ? fachwoerter(text, f, lang) : [];
+  if (fach.length) { k.fach.push(...fach); dz -= s && s.laie ? 8 : 4; vor = `${fach[0]}? Das sagt mir nichts.`; hinweise.push(`Fachwort „${fach[0]}“: Erklären Sie es einfach oder lassen Sie es weg.`); }
+  let themen = boese ? [] : themenVon(text, f, lang);
   let viele = false;
   if (themen.length > 2 || fragen > 2) { viele = true; themen = themen.slice(0, 2); hinweise.push('Stellen Sie nicht zu viele Fragen auf einmal.'); }
   return { themen, viele, boese, vor, dz, hinweise, frage };
 }
 
-function standardAntwort(v, f, a, text) {
-  if (a.boese) return a.boese;
+// Gibt die Antwort als Liste von Sätzen zurück, damit jeder Satz übersetzt werden kann
+function standardAntwort(v, f, a, text, lang) {
+  const ist = k => kommRe(k, lang).test(text);
+  if (a.boese) return [a.boese];
+  const vor = a.vor ? [a.vor] : [];
   const teile = a.themen.map(id => (v.themen.includes(id) ? 'Wie gesagt: ' : '') + auskunft(f, id));
-  if (teile.length) return a.vor + (a.viele ? 'Moment, eins nach dem anderen. ' : '') + teile.join(' ');
-  if (a.vor) return a.vor + 'Können Sie das einfacher sagen?';
-  if (KOMM.zusammen.test(text)) return v.themen.filter(t => f.wichtig.includes(t)).length >= f.wichtig.length * 0.6 ? 'Ja, genau so ist es.' : 'Ja, schon. Aber da gibt es noch mehr zu erzählen.';
-  if (/(heißen|ihr(en)? name|mit wem|telefonnummer|rückruf|kontaktdaten|erreichen)/i.test(text)) return `${f.kunde.n}, ${f.kunde.f}. Telefon: ${f.kunde.tel}.`;
-  if (KOMM.schritt.test(text)) return 'Gut, danke. Dann warte ich auf Sie.';
-  if (KOMM.gruss.test(text) && v.komm.n <= 1) return 'Schön, dass Sie Zeit haben. Können Sie mir helfen?';
-  if (KOMM.empathie.test(text)) return 'Danke, das ist nett von Ihnen.';
-  if (/(kabel|stecker|steckdose|eingesteckt|eingeschaltet|strom)/i.test(text)) return 'Ich glaube, da ist alles in Ordnung. Aber sicher bin ich mir nicht, das müssten Sie prüfen.';
-  return a.frage ? 'Hm, das weiß ich nicht. Können Sie mich das anders fragen?' : 'Ja ... und was müssen Sie jetzt von mir wissen?';
+  if (teile.length) return [...vor, ...(a.viele ? ['Moment, eins nach dem anderen.'] : []), ...teile];
+  if (a.vor) return [...vor, 'Können Sie das einfacher sagen?'];
+  if (ist('zusammen')) return [v.themen.filter(t => f.wichtig.includes(t)).length >= f.wichtig.length * 0.6 ? 'Ja, genau so ist es.' : 'Ja, schon. Aber da gibt es noch mehr zu erzählen.'];
+  if (ist('name')) return [`${f.kunde.n}, ${f.kunde.f}. Telefon: ${f.kunde.tel}.`];
+  if (ist('schritt') && !a.frage) return ['Gut, danke. Dann warte ich auf Sie.'];
+  if (ist('gruss') && v.komm.n <= 1) return ['Schön, dass Sie Zeit haben. Können Sie mir helfen?'];
+  if (ist('empathie')) return ['Danke, das ist nett von Ihnen.'];
+  if (ist('kabel')) return ['Ich glaube, da ist alles in Ordnung. Aber sicher bin ich mir nicht, das müssten Sie prüfen.'];
+  return [a.frage ? 'Hm, das weiß ich nicht. Können Sie mich das anders fragen?' : 'Ja ... und was müssen Sie jetzt von mir wissen?'];
 }
 
 function merke(v, f, a, themen) {
@@ -217,18 +232,18 @@ function check(v, f, wahl) {
   v.schritt = 6;
 }
 const woerter = t => (String(t || '').match(/[\wäöüÄÖÜß-]{2,}/g) || []).length;
-function doku(v, f, d) {
+function doku(v, f, d, lang) {
   const x = {}; for (const k of ['problem', 'ursache', 'massnahmen', 'teile', 'erklaerung']) x[k] = String(d[k] || '').trim().slice(0, 1500);
   x.zeit = Math.round(Number(d.zeit)) || 0;
   if (!x.problem || !x.ursache || !x.massnahmen || !x.erklaerung) throw new Error('Bitte Problem, Ursache, Maßnahmen und die Erklärung ausfüllen.');
   let p = 0; const s = spezial(v.fall), w = woerter(x.erklaerung);
   if (woerter(x.problem) >= 4) p += 1.5; else v.tipps.push('Beschreiben Sie das Problem im Ticket genauer.');
-  if (f.key.test(x.ursache)) p += 2; else v.tipps.push('Im Ticket muss die genaue Ursache stehen.');
+  if (f.key.test(x.ursache) || lang === 'en' && EN.key[f.id] && EN.key[f.id].test(x.ursache)) p += 2; else v.tipps.push('Im Ticket muss die genaue Ursache stehen.');
   if (woerter(x.massnahmen) >= 5) p += 1.5; else v.tipps.push('Dokumentieren Sie alle Arbeitsschritte.');
   if (Math.abs(x.zeit - v.minuten) <= 15) p += 1; else v.tipps.push(`Zeitaufwand: Es waren ${v.minuten} Minuten.`);
   p += w >= 12 ? 2 : w >= 6 ? 1 : 0;
-  const fach = f.kunde.t === 'profi' ? [] : fachwoerter(x.erklaerung, f).filter(() => !ERKLAERT.test(x.erklaerung));
-  const grob = KOMM.grob.test(x.erklaerung) || KOMM.schuld.test(x.erklaerung);
+  const fach = f.kunde.t === 'profi' ? [] : fachwoerter(x.erklaerung, f, lang).filter(() => !erklaertRe(lang).test(x.erklaerung));
+  const grob = kommRe('grob', lang).test(x.erklaerung) || kommRe('schuld', lang).test(x.erklaerung);
   if (w >= 6 && !fach.length && !grob) p += 2;
   if (w < 12) v.tipps.push('Erklären Sie dem Kunden Ursache und Lösung in zwei bis drei Sätzen.');
   if (fach.length) v.tipps.push(`Erklärung für den Kunden: „${fach[0]}“ ist ein Fachwort.`);
@@ -242,7 +257,7 @@ function doku(v, f, d) {
 
 // ---------- Ansicht für den Browser (ohne Lösungen) ----------
 function karten(v, f) {
-  const fragen = [...THEMEN.filter(t => t.id !== 'was' || true).map(t => t.frage), ...f.x.map(x => x.frage)];
+  const fragen = [...THEMEN.map(t => t.frage), ...f.x.map(x => x.frage)];
   const schlecht = ['Haben Sie da etwa wieder selbst etwas verstellt?', 'Das ist doch nicht so schlimm, warten Sie einfach ab.', 'Nennen Sie mir bitte Ihr Passwort.', 'Wie ist denn die DHCP-Konfiguration und welche Firmware hat das BIOS?', 'Haben Sie ein Problem mit dem Internet, dem Drucker oder dem Strom, und wann, wie und warum?'];
   const r = misch(schlecht.length, v.seed + 'schlecht').slice(0, 3).map(i => schlecht[i]);
   const alle = [...fragen, ...r], p = misch(alle.length, v.seed + 'karten');
@@ -270,4 +285,5 @@ function zeige(v, f) {
   return o;
 }
 
-module.exports = { MAX, SCHRITTE, THEMEN, FACH_RE, neu, analysiere, standardAntwort, merke, punkteGespraech, theorien, test, diagnose, plan, check, doku, zeige, auskunft, label, themenVon, fachwoerter, perm, istLaie };
+const grob = t => KOMM.grob.test(t) || EN.komm.grob.test(t);
+module.exports = { grob, MAX, SCHRITTE, THEMEN, FACH_RE, neu, analysiere, standardAntwort, merke, punkteGespraech, theorien, test, diagnose, plan, check, doku, zeige, auskunft, label, themenVon, fachwoerter, perm, istLaie };

@@ -37,3 +37,13 @@ dialog{border:0;border-radius:10px;max-width:640px;padding:1.6rem;color:var(--ti
 @media(max-width:1080px){.spiel{grid-template-columns:200px minmax(0,1fr)}.ticketblock{grid-column:1/-1;position:static;max-height:none}}
 @media(max-width:760px){.login{grid-template-columns:minmax(0,1fr);gap:1rem;align-content:center}.login h1{font-size:2.2rem}.spiel{grid-template-columns:minmax(0,1fr);padding:.7rem;gap:.7rem}.kunde{display:flex;gap:1rem;padding:.8rem}.kunde .bild{width:84px;flex:none}.kunde>div:last-child{flex:1;min-width:0}.schritte span{display:none}.schritte .an span{display:inline}.schritte .an{flex:3}.arbeit{padding:.8rem}.msg,.rueck{max-width:92%}.punkte td:nth-child(2){width:30%}.punkte th,.punkte td{padding:.5rem}.ergebnis .bild{width:96px}.kopf{padding:.4rem .7rem;flex-wrap:wrap}.kopf .mitte{order:9;flex-basis:100%;padding:0 0 .3rem}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.zs{display:inline}.t2{display:block;font-size:.84em;font-weight:400;line-height:1.35;opacity:.8;letter-spacing:0;text-transform:none}p.t2{color:var(--grau);opacity:1}
+.kopf nav{display:flex;align-items:center;gap:.1rem;flex-wrap:wrap}.kopf .t2{font-size:.72em}.kopf .mitte .t2{display:inline;margin-left:.5em}.kopf nav .leise{text-align:left;line-height:1.15}
+select{font:inherit;color:var(--tinte);background:#fff;border:1px solid #8fa3a9;border-radius:6px;padding:.45rem .5rem;max-width:100%}.kopf select{margin:0 .4rem;padding:.3rem .4rem;font-size:.9rem}.kurz{max-width:7rem}a.leise{padding:.5rem .4rem}
+.chatknopf{position:relative}.chatknopf.neu::after{content:"";position:absolute;top:.3rem;right:-.15rem;width:10px;height:10px;border-radius:50%;background:var(--gelb)}
+dialog{width:min(92vw,680px);max-height:88vh}dialog>.haupt{margin-top:1rem}.lexliste{max-height:52vh;overflow:auto;margin-top:.8rem;padding-right:.5rem}.lexliste h3{margin-bottom:.15rem}.lexliste p{margin-bottom:.3rem}
+.chat{height:min(44vh,380px)}.von{display:block;font-weight:700;opacity:.75}.von .t2{display:inline;margin-left:.4em}.msg.t .t2{color:#fff}
+.rang{width:100%;border-collapse:collapse}.rang th,.rang td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--linie)}.rang tr.ich{background:var(--petrol2);font-weight:700;color:inherit}
+.level.zu{opacity:.6}.schritte .t2{font-size:.78em}.login .leiste{gap:.2rem}.zeile .haken{min-width:0}.matrix tfoot td,.matrix tfoot th{font-weight:700;border-top:2px solid var(--tinte)}
+@media(max-width:760px){.kopf nav{order:8;flex-basis:100%}.zwei{grid-template-columns:minmax(0,1fr)}}
+.t3{font-weight:600;color:var(--petrol);margin-right:.3em}
