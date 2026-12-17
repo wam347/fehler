@@ -4,6 +4,8 @@ const { fall, spezial, ALLE } = require('./levels');
 const EN = require('./sprachen/englisch'), { finde } = require('./texte');
 
 const MAX = { infos: 20, komm: 20, theorie: 10, test: 20, plan: 15, check: 5, doku: 10 };
+const GRENZE = 60; // ab so vielen Punkten ist ein Fall gelöst (auch in public/app.js, public/admin.js und oberflaeche.txt)
+const sterne = p => p >= 85 ? 3 : p >= 70 ? 2 : p >= GRENZE ? 1 : 0;
 const SCHRITTE = ['Problem identifizieren', 'Theorie aufstellen', 'Theorie testen', 'Plan umsetzen', 'Funktion prüfen', 'Dokumentieren'];
 const START_ZUF = { freundlich: 70, nervös: 60, aufgeregt: 55, ungeduldig: 50, genervt: 45 };
 
@@ -251,7 +253,7 @@ function doku(v, f, d, lang) {
   if (w >= 12 && !fach.length && !grob) v.zuf = grenze(v.zuf + 8, 0, 100); else if (fach.length && istLaie(f, s)) v.zuf = grenze(v.zuf - 4, 0, 100);
   v.doku = x; v.punkte.doku = rund(grenze(p, 0, MAX.doku));
   v.summe = Math.round(Object.values(v.punkte).reduce((a, b) => a + b, 0));
-  v.sterne = v.summe >= 85 ? 3 : v.summe >= 70 ? 2 : v.summe >= 50 ? 1 : 0;
+  v.sterne = sterne(v.summe);
   v.schritt = 7; v.ende = Date.now(); v.tipps = [...new Set(v.tipps)];
 }
 
@@ -286,4 +288,4 @@ function zeige(v, f) {
 }
 
 const grob = t => KOMM.grob.test(t) || EN.komm.grob.test(t);
-module.exports = { grob, MAX, SCHRITTE, THEMEN, FACH_RE, neu, analysiere, standardAntwort, merke, punkteGespraech, theorien, test, diagnose, plan, check, doku, zeige, auskunft, label, themenVon, fachwoerter, perm, istLaie };
+module.exports = { GRENZE, sterne, grob, MAX, SCHRITTE, THEMEN, FACH_RE, neu, analysiere, standardAntwort, merke, punkteGespraech, theorien, test, diagnose, plan, check, doku, zeige, auskunft, label, themenVon, fachwoerter, perm, istLaie };

@@ -19,7 +19,7 @@ Jeder Fall läuft nach dem 6-Schritte-Modell aus 7000. Die Gesprächsregeln aus 
 | 5 Funktion prüfen und vorbeugen | 5 |
 | 6 Dokumentieren und dem Kunden erklären | 10 |
 
-Ab 50 Punkten gilt ein Fall als gelöst.
+Ab 60 Punkten gilt ein Fall als gelöst.
 
 ## Funktionen
 

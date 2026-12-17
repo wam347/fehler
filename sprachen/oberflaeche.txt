@@ -23,7 +23,7 @@ Theorie testen: Führen Sie Tests durch und nennen Sie die Ursache. Auch hier: e
 Plan umsetzen: Bringen Sie die richtigen Schritte in die richtige Reihenfolge. Denken Sie an die Datensicherung.|Carry out the plan: put the right steps in the right order. Think of the backup.|Виконати план: розставте правильні кроки в правильному порядку. Пам'ятайте про резервну копію.|Planı uygula: Doğru adımları doğru sıraya koyun. Yedeklemeyi unutmayın.
 Funktion prüfen: Was testen Sie am Ende? Was beugt vor?|Check the function: what do you test at the end? What prevents the problem?|Перевірити роботу: що тестуєте наприкінці? Що запобігає проблемі?|İşlevi kontrol et: Sonunda neyi test edersiniz? Ne önler?
 Dokumentieren: Füllen Sie das Ticket aus und erklären Sie dem Kunden die Lösung ohne Fachwörter.|Document: fill in the ticket and explain the solution to the customer without technical terms.|Задокументувати: заповніть тікет і поясніть клієнту рішення без термінів.|Belgele: Bileti doldurun ve çözümü müşteriye teknik terim kullanmadan açıklayın.
-Ab 50 Punkten öffnet sich der nächste Fall. Sie können jeden Fall wiederholen. Das beste Ergebnis zählt.|From 50 points the next case opens. You can repeat every case. The best result counts.|Від 50 балів відкривається наступний випадок. Кожен можна повторити. Рахується найкращий результат.|50 puandan sonra sıradaki vaka açılır. Her vakayı tekrarlayabilirsiniz. En iyi sonuç sayılır.
+Ab 60 Punkten öffnet sich der nächste Fall. Sie können jeden Fall wiederholen. Das beste Ergebnis zählt.|From 60 points the next case opens. You can repeat every case. The best result counts.|Від 60 балів відкривається наступний випадок. Кожен можна повторити. Рахується найкращий результат.|60 puandan sonra sıradaki vaka açılır. Her vakayı tekrarlayabilirsiniz. En iyi sonuç sayılır.
 Unbekannte Wörter finden Sie im Lexikon.|You can find unknown words in the glossary.|Незнайомі слова є в словнику.|Bilmediğiniz kelimeler sözlükte.
 Schreiben Sie Ihre Fragen auf Deutsch. Die zweite Sprache hilft Ihnen beim Verstehen.|Write your questions in English.|Пишіть запитання німецькою. Друга мова допомагає зрозуміти.|Sorularınızı Almanca yazın. İkinci dil anlamanıza yardımcı olur.
 Anleitung|Instructions|Інструкція|Kılavuz
@@ -103,7 +103,7 @@ Prüfung und Vorbeugung|Check and prevention|Перевірка і профіл�
 Dokumentation|Documentation|Документація|Belgeleme
 {0} von 100 Punkten|{0} of 100 points|{0} зі 100 балів|100 üzerinden {0} puan
 Ticket gelöst.|Ticket solved.|Тікет розв'язано.|Bilet çözüldü.
-Ab 50 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.|The ticket is solved from 50 points. Try again.|Тікет розв'язано від 50 балів. Спробуйте ще раз.|Bilet 50 puandan itibaren çözülmüş sayılır. Tekrar deneyin.
+Ab 60 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.|The ticket is solved from 60 points. Try again.|Тікет розв'язано від 60 балів. Спробуйте ще раз.|Bilet 60 puandan itibaren çözülmüş sayılır. Tekrar deneyin.
 Das können Sie verbessern|What you can improve|Що можна покращити|Geliştirebilecekleriniz
 Ein perfektes Ticket|A perfect ticket|Ідеальний тікет|Mükemmel bir bilet
 Besser geht es nicht.|It cannot get better.|Краще не буває.|Daha iyisi olamaz.

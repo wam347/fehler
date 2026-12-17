@@ -52,5 +52,6 @@ assert.equal(KI.anonym('Hallo, ich bin Max Müller, max@web.de, Tel. 0171 234567
     for (const s of t.s.slice(1)) assert.equal(String(s.flat().join(' ').match(/\d+/g)?.sort()), String(t.s[0].flat().join(' ').match(/\d+/g)?.sort()), 'Zahlen: ' + t.s[0][0]); }
   bericht.push(`Lexikon: ${lex.length} Begriffe, ${['fehler', 'ton', 'liste'].map(a => a + ' ' + T.tabellen.filter(t => t.art === a).length).join(', ')}`); }
 assert.equal(KI.anonym('Hier ist Max, Anna hat gefragt.', { first: 'Max', last: 'M', weitere: [{ first: 'Anna', last: 'K' }] }), 'Hier ist [Techniker], [Techniker] hat gefragt.');
+{ const l = require('fs').readFileSync(__dirname + '/public/app.js', 'utf8'); assert.equal(S.GRENZE, 60); assert(!/(>= ?|Ab )50\b/.test(l) && l.includes('Ab 60 Punkten')); assert.equal(S.sterne(59), 0); assert.equal(S.sterne(60), 1); }
 assert.equal(fehlt.size, 0, [...fehlt].slice(0, 20).join('\n'));
 console.log(bericht.join('\n')); console.log('Alle Prüfungen bestanden.');

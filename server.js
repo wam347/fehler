@@ -32,6 +32,8 @@ if (!db.lehrer.length) {
 const schuljahr = () => { const d = new Date(), j = d.getFullYear() - (d.getMonth() < 7 ? 1 : 0); return `${j}/${j + 1}`; };
 for (const k of db.klassen) { k.lehrerIds = k.lehrerIds || []; k.jahr = k.jahr || schuljahr(); if (k.chat === undefined) k.chat = true; if (k.rangliste === undefined) k.rangliste = true; if (k.gruppen === undefined) k.gruppen = true; }
 
+for (const v of db.versuche) if (v.schritt === 7) v.sterne = S.sterne(v.summe);
+
 // ---------- HTTP ----------
 class Fehler extends Error { constructor(t, s = 400) { super(t); this.status = s; } }
 const send = (res, st, o, h = {}) => { res.writeHead(st, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, h)); res.end(JSON.stringify(o)); };
@@ -63,7 +65,7 @@ function offen(k, b, fallId) {
   if (!k.themen.includes(L.levelVon(fallId))) return false;
   if (!k.reihenfolge) return true;
   const folge = L.FOLGE.filter(x => k.themen.includes(L.levelVon(x))), i = folge.indexOf(fallId);
-  return folge.slice(0, i).every(x => b[x] && b[x].summe >= 50);
+  return folge.slice(0, i).every(x => b[x] && b[x].summe >= S.GRENZE);
 }
 function karte(u) {
   const k = klasseVon(u), b = beste(u.id), laufend = {};
@@ -77,7 +79,7 @@ const nurBuchstaben = (s, n) => String(s || '').replace(/[^\p{L}-]/gu, '').slice
 const anzeige = u => `${u.first} ${u.last}.`;
 // Rangliste: Summe der besten Ergebnisse, nur die eigene Klasse
 function rangliste(k) {
-  return db.schueler.filter(u => u.klasse === k.id).map(u => { const b = Object.values(beste(u.id)); return { id: u.id, name: anzeige(u), geloest: b.filter(x => x.summe >= 50).length, sterne: b.reduce((n, x) => n + x.sterne, 0), punkte: b.reduce((n, x) => n + x.summe, 0) }; })
+  return db.schueler.filter(u => u.klasse === k.id).map(u => { const b = Object.values(beste(u.id)); return { id: u.id, name: anzeige(u), geloest: b.filter(x => x.summe >= S.GRENZE).length, sterne: b.reduce((n, x) => n + x.sterne, 0), punkte: b.reduce((n, x) => n + x.summe, 0) }; })
     .filter(x => x.punkte).sort((a, b) => b.punkte - a.punkte || b.sterne - a.sterne).map((x, i, l) => { x.platz = i && l[i - 1].punkte === x.punkte ? l[i - 1].platz : i + 1; return x; });
 }
 // Klassen-Chat
@@ -209,7 +211,7 @@ async function lehrer(req, res, weg, q) {
   if (weg === 'csv') {
     const k = klasse(q.get('id')), z = x => { let s = String(x ?? ''); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     const zeilen = [['Name', 'Benutzername', ...L.FOLGE.flatMap(x => [`${x} ${L.titelVon(x)} (bestes)`, `${x} (erster Versuch)`]), 'Gelöst', 'Durchschnitt']];
-    for (const u of db.schueler.filter(u => u.klasse === k.id)) { const b = beste(u.id), w = L.FOLGE.map(x => b[x] ? b[x].summe : ''), da = w.filter(x => x !== ''); zeilen.push([anzeige(u), u.login, ...L.FOLGE.flatMap(x => b[x] ? [b[x].summe, b[x].erste] : ['', '']), da.filter(x => x >= 50).length, da.length ? String(Math.round(da.reduce((a, c) => a + c, 0) / da.length)) : '']); }
+    for (const u of db.schueler.filter(u => u.klasse === k.id)) { const b = beste(u.id), w = L.FOLGE.map(x => b[x] ? b[x].summe : ''), da = w.filter(x => x !== ''); zeilen.push([anzeige(u), u.login, ...L.FOLGE.flatMap(x => b[x] ? [b[x].summe, b[x].erste] : ['', '']), da.filter(x => x >= S.GRENZE).length, da.length ? String(Math.round(da.reduce((a, c) => a + c, 0) / da.length)) : '']); }
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="Support-Simulator_${k.name.replace(/[^\w.-]+/g, '_')}.csv"` });
     return res.end('\ufeff' + zeilen.map(r => r.map(z).join(';')).join('\r\n'));
   }
