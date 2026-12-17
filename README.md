@@ -24,7 +24,9 @@ Ab 50 Punkten gilt ein Fall als gelöst.
 ## Funktionen
 
 - **Sprachen** (jeder Schüler wählt selbst): Deutsch, Englisch, Deutsch + Ukrainisch, Deutsch + Türkisch. Alle Fälle, Hinweise, Musterlösungen und das Lexikon sind übersetzt. Im englischen Modus schreiben die Schüler Englisch, sonst Deutsch.
-- **Anleitung** in einfacher Sprache und **Lexikon** mit Suche und Filter nach Level
+- **Anleitung** in einfacher Sprache
+- **Lexikon** nach den Arbeitsblättern 1600 und 7000 bis 7910, mit Suche und Filter nach Level: Begriffe, Fehlertabellen (Problem, Ursache, Lösung), Pieptöne zum Anhören, Checklisten
+  - Die Pieptöne (AMI und Award) stehen nicht in den Arbeitsblättern. Quellen: [MSI](https://forum-en.msi.com/faq/article/printer/bios-beep-codes), [Indiana University](https://kb.iu.edu/d/afzy). Sie hängen vom Hersteller ab, es gilt das Mainboard-Handbuch.
 - **Klassen-Chat** und **Rangliste** (nur die eigene Klasse, je Klasse abschaltbar)
 - **Anmeldung:** Klassencode, Vorname und erster Buchstabe des Nachnamens. Der Benutzername ist `Vorname.N`. Gibt es ihn schon, fragt das Spiel nach den ersten zwei Buchstaben (`Vorname.Na`). Mehr vom Nachnamen wird nicht gespeichert.
 - **Lehrerbereich:** Klassen mit Schuljahr, mehrere gleichberechtigte Lehrkräfte je Klasse, Themen freigeben, feste Reihenfolge, Auswertung, CSV, Chat mitlesen und löschen
@@ -117,7 +119,7 @@ Danach prüfen: Zahl der Fälle in `test.js` anpassen und `node test.js` ausfüh
 
 Die Texte stehen in `sprachen/` als einfache Textdateien, eine Zeile je Satz: `Deutsch|Englisch|Ukrainisch|Türkisch`.
 
-- `faelle.txt` Inhalte der Fälle, `system.txt` Antworten und Hinweise, `oberflaeche.txt` Knöpfe und Überschriften, `lexikon.txt` Lexikon
+- `faelle.txt` Inhalte der Fälle, `system.txt` Antworten und Hinweise, `oberflaeche.txt` Knöpfe und Überschriften, `lexikon.txt` Begriffe im Lexikon, `tabellen.txt` Fehlertabellen, Pieptöne und Checklisten (Aufbau steht in der ersten Zeile der Datei)
 - Der deutsche Satz muss genau so geschrieben sein wie im Fall. Wer einen deutschen Satz ändert, ändert ihn auch hier. Fehlt eine Übersetzung, erscheint nur der deutsche Text.
 - `englisch.js` enthält die Suchmuster, mit denen das Spiel englische Fragen versteht.
 - `node test.js` meldet fehlende Übersetzungen.

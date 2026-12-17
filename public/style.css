@@ -47,3 +47,11 @@ dialog{width:min(92vw,680px);max-height:88vh}dialog>.haupt{margin-top:1rem}.lexl
 .level.zu{opacity:.6}.schritte .t2{font-size:.78em}.login .leiste{gap:.2rem}.zeile .haken{min-width:0}.matrix tfoot td,.matrix tfoot th{font-weight:700;border-top:2px solid var(--tinte)}
 @media(max-width:760px){.kopf nav{order:8;flex-basis:100%}.zwei{grid-template-columns:minmax(0,1fr)}}
 .t3{font-weight:600;color:var(--petrol);margin-right:.3em}
+
+dialog.lex{width:min(96vw,860px);max-width:860px}.lextabs{margin:.8rem 0 0;flex-wrap:wrap}.lextabs button:disabled{opacity:.45}.zahl{font-size:.8em;margin-left:.4em;opacity:.75}
+.lex .lexliste{height:56vh;max-height:56vh}.lexliste h3.gruppe{font-size:1.15rem;color:var(--petrol);border-bottom:2px solid var(--petrol);padding-bottom:.2rem;margin-top:1.2rem}.lexliste h4{margin:1rem 0 .35rem;font-size:1rem;line-height:1.3}.lexliste ul{margin:.2rem 0 .6rem;padding-left:1.2rem}
+.fehler{width:100%;border-collapse:collapse;font-size:.95rem}.fehler th{text-align:left;font-size:.82rem;color:var(--grau);font-weight:600;padding:.2rem .5rem}.fehler td{border-top:1px solid var(--linie);padding:.4rem .5rem;vertical-align:top;overflow-wrap:anywhere;hyphens:auto}.fehler:not(:has(.ton)){table-layout:fixed}
+.ton{width:34%}.hoer{display:flex;align-items:center;gap:.4rem;margin-top:.35rem;padding:.4rem .5rem;min-height:2.2rem;color:var(--petrol)}.hoer::before{content:"▶";font-size:.75rem}.takt{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.takt i{width:8px;height:8px;border-radius:4px;background:var(--petrol)}.takt i.lang{width:26px}.takt i.tief{opacity:.45}
+@media(max-width:600px){dialog.lex{padding:1rem}.fehler td,.fehler th{padding:.35rem .3rem}.fehler{font-size:.88rem}}
+dialog.lex[open]{display:flex;flex-direction:column;height:92vh;max-height:92vh}.lex .lexliste{flex:1;height:auto;max-height:none;min-height:0}.lex>.haupt{align-self:flex-start}.lex>*{flex-shrink:0}.lex>.lexliste{flex-shrink:1}.lextabs .zs+.zahl,.lextabs .t2+.zahl{margin-left:0}
+@media(max-width:600px){.lex .zwei{grid-template-columns:1fr 1fr}.lextabs{display:grid;grid-template-columns:1fr 1fr}.lextabs button{padding:.3rem}.lextabs .zahl{display:none}}

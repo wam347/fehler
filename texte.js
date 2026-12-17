@@ -40,5 +40,8 @@ function sammle(o, lang) {
   })(o); return tx;
 }
 // Wörterbuch der Oberfläche und Lexikon für den Browser
-const browser = `window.UI=${JSON.stringify(UI)};\nwindow.LEXIKON=${JSON.stringify(lese('lexikon.txt'))};`;
-module.exports = { finde, sammle, browser, DICT, SPRACHEN };
+const nachLevel = z => z.sort((a, b) => a[0] - b[0]);
+// Zelle "Problem ~ Ursache > Lösung ~ ..." wird zu [Problem, [Ursache, Lösung], ...], ein Listenpunkt zu [Punkt]
+const tabellen = nachLevel(lese('tabellen.txt')).map(([level, gruppe, ...s]) => ({ level, gruppe, art: gruppe.startsWith('Pieptöne') ? 'ton' : s[0].includes(' > ') ? 'fehler' : 'liste', s: s.map(x => x.split(' ~ ').map((y, i) => i ? y.split(' > ') : y)) }));
+const browser = `window.UI=${JSON.stringify(UI)};\nwindow.LEXIKON=${JSON.stringify(nachLevel(lese('lexikon.txt')))};\nwindow.TABELLEN=${JSON.stringify(tabellen)};`;
+module.exports = { UI, tabellen, finde, sammle, browser, DICT, SPRACHEN };

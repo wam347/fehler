@@ -30,13 +30,40 @@ const willkommen = l => dialog('Willkommen im IT-Service', h('p', null, 'Ihr Ben
 const anleitung = () => dialog('So funktioniert es', h('ol', null, ['Problem identifizieren: Sprechen Sie mit dem Kunden. Stellen Sie offene Fragen (Was? Wann?) und geschlossene Fragen (Ja/Nein).', 'Theorie aufstellen: Wählen Sie mögliche Ursachen. Die einfachsten zuerst.', 'Theorie testen: Führen Sie Tests durch und nennen Sie die Ursache. Auch hier: einfach vor schwierig.', 'Plan umsetzen: Bringen Sie die richtigen Schritte in die richtige Reihenfolge. Denken Sie an die Datensicherung.', 'Funktion prüfen: Was testen Sie am Ende? Was beugt vor?', 'Dokumentieren: Füllen Sie das Ticket aus und erklären Sie dem Kunden die Lösung ohne Fachwörter.'].map(t => h('li', null, t))), h('p', null, 'Unbekannte Wörter finden Sie im Lexikon.'), modus !== 'de' && h('p', null, 'Schreiben Sie Ihre Fragen auf Deutsch. Die zweite Sprache hilft Ihnen beim Verstehen.'), h('p', null, 'Ab 50 Punkten öffnet sich der nächste Fall. Sie können jeden Fall wiederholen. Das beste Ergebnis zählt.'));
 
 // ---------- Lexikon ----------
+let lexReiter = 'wort', tonCtx = null;
+// Tonfolge aus dem deutschen Text: [Dauer, Höhe] je Ton
+function tonfolge(t) {
+  const f = [...t.matchAll(/(\d+) × (lang|kurz)/g)].flatMap(m => Array(+m[1]).fill([m[2] === 'lang' ? .7 : .16, 880]));
+  return f.length ? f : t.startsWith('Hohe') ? Array.from({ length: 8 }, (_, i) => [.25, i % 2 ? 520 : 1040]) : Array(t.startsWith('Viele') ? 10 : 5).fill([t.startsWith('Viele') ? .16 : .5, 880]);
+}
+function spieleTon(folge) {
+  if (tonCtx) tonCtx.close(); const c = tonCtx = new (window.AudioContext || window.webkitAudioContext)(); let z = c.currentTime + .08;
+  for (const [d, hz] of folge) { const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = hz; g.gain.value = .06; o.connect(g); g.connect(c.destination); o.start(z); o.stop(z + d); z += d + .18; }
+}
 function lexikon(level = '') {
-  const i = { en: 3, 'de-uk': 4, 'de-tr': 5 }[modus], begriff = l => i && l[6] ? l[6].split(';')[i - 3] : '', liste = h('div.lexliste');
+  const i = { en: 3, 'de-uk': 4, 'de-tr': 5 }[modus], begriff = l => i && l[6] ? l[6].split(';')[i - 3] : '', liste = h('div.lexliste', { tabindex: '0' });
+  const roh = t => document.createTextNode(t), zwei = (de, fremd) => modus === 'en' ? roh(fremd) : i > 3 ? [roh(de), h('span.t2', { lang: zweit() }, roh(fremd))] : roh(de);
   const suche = h('input', { type: 'search', placeholder: 'Suchen ...', 'aria-label': 'Suchen ...', oninput: () => zeig() });
-  const wahlL = h('select', { 'aria-label': 'Alle Themen', onchange: () => zeig() }, h('option', { value: '' }, document.createTextNode(haupt1('Alle Themen'))), [...new Set(LEXIKON.map(l => l[0]))].map(l => h('option', { value: l, selected: l === level }, document.createTextNode(l))));
-  const zeig = () => { const q = suche.value.trim().toLowerCase(), tr = LEXIKON.filter(l => (!wahlL.value || l[0] === wahlL.value) && (!q || [l[1], l[2], i && l[i], l[6]].join(' ').toLowerCase().includes(q)));
-    liste.replaceChildren(...(tr.length ? tr.map(l => h('div', null, h('h3', null, document.createTextNode(modus === 'en' ? begriff(l) || l[1] : l[1]), ' ', i > 3 && begriff(l) && h('span.t3', { lang: zweit() }, document.createTextNode(begriff(l) + ' ')), h('span.mono.klein', null, l[0])), h('p', null, document.createTextNode(modus === 'en' ? l[3] : l[2])), i > 3 && h('p.t2', { lang: zweit() }, document.createTextNode(l[i])))) : [h('p', null, 'Nichts gefunden.')])); };
-  zeig(); dialog('Lexikon', h('div.zwei', null, suche, wahlL), liste);
+  const wahlL = h('select', { 'aria-label': 'Alle Themen', onchange: () => zeig() }, h('option', { value: '' }, roh(haupt1('Alle Themen'))), [...new Set(LEXIKON.map(l => l[0]))].map(l => h('option', { value: l, selected: l === level }, roh(l))));
+  const passt = (l, q, text) => (!wahlL.value || l === wahlL.value) && q.every(w => text.toLowerCase().includes(w));
+  const worte = q => LEXIKON.filter(l => passt(l[0], q, [l[1], l[2], i && l[i], l[6]].join(' ')));
+  const zeilen = (art, q) => TABELLEN.filter(t => t.art === art && passt(t.level, q, [t.gruppe, haupt1(t.gruppe), t.s[0].flat().join(' '), i ? t.s[i - 2].flat().join(' ') : ''].join(' ')));
+  const wort = l => h('div', null, h('h3', null, roh(modus === 'en' ? begriff(l) || l[1] : l[1]), ' ', i > 3 && begriff(l) && h('span.t3', { lang: zweit() }, roh(begriff(l) + ' ')), h('span.mono.klein', null, l[0])), h('p', null, roh(modus === 'en' ? l[3] : l[2])), i > 3 && h('p.t2', { lang: zweit() }, roh(l[i])));
+  const tab = (k, r) => h('table.fehler', null, h('thead', null, h('tr', null, k.map(x => h('th', null, x)))), h('tbody', null, r));
+  const paare = (t, von = 1) => t.s[0].slice(von).map((p, n) => p.map((x, m) => h('td', null, zwei(x, i ? t.s[i - 2][n + von][m] : ''))));
+  const kopfz = t => zwei(t.s[0][0], i ? t.s[i - 2][0] : '');
+  const block = { fehler: ts => ts.map(t => h('div.problem', null, h('h4', null, kopfz(t)), tab(['Mögliche Ursache', 'Mögliche Lösung'], paare(t).map(z => h('tr', null, z))))),
+    liste: ts => ts.map(t => h('div.problem', null, h('h4', null, kopfz(t)), h('ul', null, t.s[0].slice(1).map((p, n) => h('li', null, zwei(p[0], i ? t.s[i - 2][n + 1][0] : '')))))),
+    ton: ts => tab(['Töne', 'Bedeutung', 'Was tun?'], ts.flatMap(t => paare(t).map((z, n, alle) => h('tr', null, !n && h('td.ton', { rowspan: alle.length }, h('b', null, kopfz(t)), h('button.hoer', { type: 'button', title: 'Anhören', 'aria-label': 'Anhören', onclick: () => spieleTon(tonfolge(t.s[0][0])) }, h('span.takt', { 'aria-hidden': 'true' }, tonfolge(t.s[0][0]).map(([d, hz]) => h(d > .3 ? 'i.lang' : hz < 600 ? 'i.tief' : 'i'))))), z)))) };
+  const reiter = h('div.tabs.lextabs');
+  const zeig = () => {
+    const q = suche.value.trim().toLowerCase().split(/\s+/).filter(Boolean), treffer = { wort: worte(q), fehler: zeilen('fehler', q), ton: zeilen('ton', q), liste: zeilen('liste', q) };
+    if (!treffer[lexReiter].length) lexReiter = Object.keys(treffer).find(k => treffer[k].length) || lexReiter;
+    reiter.replaceChildren(...[['wort', 'Begriffe'], ['fehler', 'Fehlertabellen'], ['ton', 'Pieptöne'], ['liste', 'Checklisten']].map(([k, t]) => h('button', { type: 'button', class: k === lexReiter ? 'an' : '', 'aria-pressed': String(k === lexReiter), disabled: !treffer[k].length, onclick: () => { lexReiter = k; zeig(); } }, t, h('span.zahl', null, roh(String(treffer[k].length))))));
+    const tr = treffer[lexReiter], gruppen = new Map(); if (lexReiter !== 'wort') tr.forEach(t => { const k = t.level + '|' + t.gruppe; gruppen.set(k, [...(gruppen.get(k) || []), t]); });
+    liste.replaceChildren(...(!tr.length ? [h('p', null, 'Nichts gefunden.')] : lexReiter === 'wort' ? tr.map(wort) : [lexReiter === 'ton' && h('p.hinweis', null, 'Die Bedeutung hängt vom Hersteller und der BIOS-Version ab. Entscheidend ist immer das Mainboard-Handbuch.'), ...[...gruppen].map(([k, ts]) => h('section', null, h('h3.gruppe', null, ts[0].gruppe, ' ', h('span.mono.klein', null, roh(ts[0].level))), block[lexReiter](ts)))].filter(Boolean)));
+    liste.scrollTop = 0; };
+  zeig(); const d = dialog('Lexikon', h('div.zwei', null, suche, wahlL), reiter, liste); d.classList.add('lex'); d.addEventListener('close', () => { if (tonCtx) { tonCtx.close(); tonCtx = null; } });
 }
 // ---------- Rangliste und Chat ----------
 async function rangliste() {

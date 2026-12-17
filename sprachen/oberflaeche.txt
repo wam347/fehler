@@ -138,3 +138,45 @@ Noch kein Ticket abgeschlossen.|No ticket finished yet.|Ще немає заве
 Kunde ist zufrieden|Customer is happy|Клієнт задоволений|Müşteri memnun
 Kunde ist angespannt|Customer is tense|Клієнт напружений|Müşteri gergin
 Kunde ist verärgert|Customer is angry|Клієнт сердитий|Müşteri kızgın
+Begriffe|Terms|Терміни|Terimler
+Fehlertabellen|Fault tables|Таблиці помилок|Arıza tabloları
+Checklisten|Checklists|Чеклисти|Kontrol listeleri
+BIOS und UEFI|BIOS and UEFI|BIOS і UEFI|BIOS ve UEFI
+Anhören|Listen|Прослухати|Dinle
+Töne|Beeps|Сигнали|Sesler
+Bedeutung|Meaning|Значення|Anlamı
+Was tun?|What to do?|Що робити?|Ne yapmalı?
+Pieptöne|Beep codes|Звукові сигнали|Bip kodları
+Pieptöne: AMI-BIOS|Beep codes: AMI BIOS|Сигнали: AMI BIOS|Bip kodları: AMI BIOS
+Pieptöne: Award-BIOS|Beep codes: Award BIOS|Сигнали: Award BIOS|Bip kodları: Award BIOS
+Die Bedeutung hängt vom Hersteller und der BIOS-Version ab. Entscheidend ist immer das Mainboard-Handbuch.|The meaning depends on the manufacturer and BIOS version. The mainboard manual always decides.|Значення залежить від виробника і версії BIOS. Вирішальною є інструкція до плати.|Anlam üreticiye ve BIOS sürümüne göre değişir. Her zaman anakart kılavuzu geçerlidir.
+Die 6 Schritte|The 6 steps|6 кроків|6 adım
+Datensicherung und Haftung|Backup and liability|Копії та відповідальність|Yedekleme ve sorumluluk
+Speichergeräte|Storage devices|Накопичувачі|Depolama aygıtları
+Mainboard und interne Bauteile|Mainboard and internal parts|Плата і внутрішні деталі|Anakart ve iç parçalar
+Netzteil|Power supply|Блок живлення|Güç kaynağı
+CPU und Arbeitsspeicher|CPU and memory|CPU і пам'ять|CPU ve bellek
+Displays|Displays|Дисплеї|Ekranlar
+Verbindung und WLAN|Connection and Wi-Fi|З'єднання і Wi-Fi|Bağlantı ve Wi-Fi
+IP-Adresse, DHCP und DNS|IP address, DHCP and DNS|IP-адреса, DHCP і DNS|IP adresi, DHCP ve DNS
+Dienste und Freigaben|Services and shares|Служби і спільний доступ|Hizmetler ve paylaşımlar
+Fragen an den Kunden|Questions for the customer|Запитання клієнту|Müşteriye sorular
+Laptop|Laptop|Ноутбук|Dizüstü
+Mobilgeräte|Mobile devices|Мобільні пристрої|Mobil cihazlar
+Drucker druckt nicht|Printer does not print|Принтер не друкує|Yazıcı yazdırmıyor
+Schlechtes Druckbild|Poor print quality|Погана якість друку|Kötü baskı kalitesi
+Papier|Paper|Папір|Kâğıt
+Startprobleme|Startup problems|Проблеми запуску|Açılış sorunları
+Abstürze und Leistung|Crashes and performance|Збої та швидкодія|Çökmeler ve performans
+Geräte, Dienste und Programme|Devices, services and programs|Пристрої, служби і програми|Aygıtlar, hizmetler ve programlar
+Apps und Bedienung|Apps and operation|Застосунки і керування|Uygulamalar ve kullanım
+Verbindung und E-Mail|Connection and e-mail|З'єднання і пошта|Bağlantı ve e-posta
+Sicherheit am Handy|Phone security|Безпека телефону|Telefon güvenliği
+macOS und beide Systeme|macOS and both systems|macOS та обидві системи|macOS ve her iki sistem
+Sicherheitsvorfälle|Security incidents|Інциденти безпеки|Güvenlik olayları
+Kommunikation mit Kunden|Talking to customers|Спілкування з клієнтами|Müşteriyle iletişim
+Ablaufverfahren|Procedures|Процедури|İşlem akışları
+Mögliche Ursache|Possible cause|Можлива причина|Olası neden
+Mögliche Lösung|Possible solution|Можливе рішення|Olası çözüm
+Linux|Linux|Linux|Linux
+RAID|RAID|RAID|RAID

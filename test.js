@@ -42,5 +42,14 @@ for (const s of L.SPEZIAL) for (let i = 0; i < 40; i++) { const v = perfekt(s.id
 { const v = S.neu('7100-1', 'a', 'x'), f = L.fall('7100-1'); for (const [t, min] of [['Haben Sie etwa wieder etwas kaputt gemacht?', -10], ['Nennen Sie mir bitte Ihr Passwort.', -5], ['Ist das BIOS aktuell?', -3]]) { const a = S.analysiere(v, f, null, t, false); assert(a.dz <= min, t + a.dz); }
   const j = JSON.stringify(S.zeige(S.neu('7100-1', 'a', 'x'), f)); assert(!j.includes(f.ursache[0]) && !j.includes('treffer')); }
 assert.equal(KI.anonym('Hallo, ich bin Max Müller, max@web.de, Tel. 0171 2345678. Maximal gut.', { first: 'Max', last: 'M' }), 'Hallo, ich bin [Techniker], [E-Mail], Tel. [Nummer]. Maximal gut.');
+// Lexikon: alle vier Sprachen vollständig und gleich aufgebaut, jede Überschrift übersetzt, keine doppelten Begriffe
+{ const lex = require('fs').readFileSync(__dirname + '/sprachen/lexikon.txt', 'utf8').split('\n').filter(z => z && z[0] !== '#').map(z => z.split('|'));
+  for (const l of lex) { assert(l.length === 7 && l.slice(0, 6).every(x => x.trim()), 'Lexikon: ' + l[1]); assert(!l[6].trim() || l[6].split(';').length === 3, 'Lexikon Begriff: ' + l[1]); }
+  assert.equal(new Set(lex.map(l => l[1])).size, lex.length, 'Begriff doppelt');
+  const ui = new Set(T.UI.map(u => u[0])), form = s => JSON.stringify(s.map((x, i) => i ? x.length : 0));
+  for (const t of T.tabellen) { assert(/^7[0-9]00$/.test(t.level) && ui.has(t.gruppe), 'Gruppe: ' + t.gruppe); assert.equal(t.s.length, 4, t.s[0][0]);
+    for (const s of t.s) { assert.equal(form(s), form(t.s[0]), t.s[0][0]); assert(s.length > 1 && s.flat().every(x => x), t.s[0][0]); if (t.art !== 'liste') assert(s.slice(1).every(p => p.length === 2), t.s[0][0]); }
+    for (const s of t.s.slice(1)) assert.equal(String(s.flat().join(' ').match(/\d+/g)?.sort()), String(t.s[0].flat().join(' ').match(/\d+/g)?.sort()), 'Zahlen: ' + t.s[0][0]); }
+  bericht.push(`Lexikon: ${lex.length} Begriffe, ${['fehler', 'ton', 'liste'].map(a => a + ' ' + T.tabellen.filter(t => t.art === a).length).join(', ')}`); }
 assert.equal(fehlt.size, 0, [...fehlt].slice(0, 20).join('\n'));
 console.log(bericht.join('\n')); console.log('Alle Prüfungen bestanden.');
