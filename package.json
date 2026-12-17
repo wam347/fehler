@@ -1,0 +1,9 @@
+{
+  "name": "support-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ticket offen – Kundengespräche zur Fehlersuche (LF7)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=20" }
+}

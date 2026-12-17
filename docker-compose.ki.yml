@@ -1,0 +1,53 @@
+# Simulator + lokale KI (Ollama) in einem Stack. Für einen Server mit genug Leistung,
+# z. B. eine VM auf der Workstation im Schul-Lab. Compose path in Portainer: docker-compose.ki.yml
+services:
+  support-simulator:
+    build: .
+    image: support-simulator:latest
+    pull_policy: build
+    container_name: support-simulator
+    restart: unless-stopped
+    depends_on: [ollama]
+    ports:
+      - "${WEB_PORT:-8097}:8080"
+    environment:
+      TZ: Europe/Berlin
+      ADMIN_PASSWORT: ${ADMIN_PASSWORT:?Bitte ADMIN_PASSWORT in Portainer setzen}
+      KI_URL: http://ollama:11434/v1
+      KI_MODELL: ${KI_MODELL:-gemma4:e4b}
+      KI_PARALLEL: ${KI_PARALLEL:-2}
+      KI_TIMEOUT: ${KI_TIMEOUT:-60}
+      KI_EXTRA: '{"reasoning_effort":"none"}'   # langes "Nachdenken" abschalten
+    volumes:
+      - support-simulator-data:/data
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: support-ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 2h                        # Modell bleibt während des Unterrichts geladen
+      OLLAMA_NUM_PARALLEL: ${KI_PARALLEL:-2}
+      OLLAMA_CONTEXT_LENGTH: 4096
+    volumes:
+      - ollama-data:/root/.ollama
+    # Kein Port nach außen: nur der Simulator erreicht die KI.
+    # NVIDIA-Grafikkarte nutzen (NVIDIA Container Toolkit nötig):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+  # Lädt das Modell beim ersten Start einmal herunter und beendet sich dann.
+  modell-laden:
+    image: ollama/ollama:latest
+    container_name: support-modell-laden
+    depends_on: [ollama]
+    restart: "on-failure:5"
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["/bin/sh", "-c", "sleep 5; ollama pull ${KI_MODELL:-gemma4:e4b}"]
+
+volumes:
+  support-simulator-data:
+  ollama-data:

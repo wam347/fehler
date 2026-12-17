@@ -1,0 +1,218 @@
+// Ticket offen – Support-Simulator (LF7, Fehlersuche). Node.js ohne externe Pakete.
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const L = require('./levels'), S = require('./spiel'), KI = require('./ki');
+
+const PORT = process.env.PORT || 8080;
+const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DB = path.join(DATA, 'db.json'), PUB = path.join(__dirname, 'public');
+
+// ---------- Daten ----------
+fs.mkdirSync(DATA, { recursive: true });
+let db = { klassen: [], schueler: [], lehrer: [], versuche: [], sitzungen: {} };
+if (fs.existsSync(DB)) try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB, 'utf8'))); } catch (e) { fs.copyFileSync(DB, DB + '.defekt-' + Date.now()); console.error('db.json ist defekt, Kopie angelegt.', e.message); }
+let timer = null, seit = 0;
+function flush() { clearTimeout(timer); timer = null; if (!seit) return; seit = 0; fs.writeFileSync(DB + '.tmp', JSON.stringify(db)); fs.renameSync(DB + '.tmp', DB); }
+function save() { if (!seit) seit = Date.now(); clearTimeout(timer); timer = setTimeout(flush, Date.now() - seit > 1000 ? 0 : 200); }
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { try { flush(); } finally { process.exit(0); } });
+for (const [t, s] of Object.entries(db.sitzungen)) if (s.exp < Date.now()) delete db.sitzungen[t];
+
+const id = () => crypto.randomBytes(8).toString('hex');
+const code = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[crypto.randomInt(32)]).join('');
+const hash = (pw, salt = crypto.randomBytes(16).toString('hex')) => ({ salt, hash: crypto.scryptSync(String(pw), salt, 32).toString('hex') });
+const pwOk = (pw, u) => crypto.timingSafeEqual(crypto.scryptSync(String(pw), u.salt, 32), Buffer.from(u.hash, 'hex'));
+const norm = s => String(s || '').trim().toLowerCase();
+
+if (!db.lehrer.length) {
+  let pw = process.env.ADMIN_PASSWORT;
+  if (!pw) { pw = code(10); console.log(`ADMIN_PASSWORT ist nicht gesetzt. Zufälliges Passwort für "admin": ${pw}`); }
+  db.lehrer.push(Object.assign({ id: id(), name: 'Administrator', login: 'admin', admin: true }, hash(pw))); save();
+}
+
+// ---------- HTTP ----------
+class Fehler extends Error { constructor(t, s = 400) { super(t); this.status = s; } }
+const send = (res, st, o, h = {}) => { res.writeHead(st, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, h)); res.end(JSON.stringify(o)); };
+const body = req => new Promise((ok, nein) => { let d = ''; req.setEncoding('utf8'); req.on('data', c => { d += c; if (d.length > 60000) { nein(new Fehler('Eingabe ist zu lang.', 413)); req.destroy(); } }); req.on('end', () => { try { const j = d ? JSON.parse(d) : {}; ok(j && typeof j === 'object' ? j : {}); } catch { nein(new Fehler('Ungültige Anfrage.')); } }); req.on('error', nein); });
+const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(p => p.trim().split('=')).filter(p => p[1]));
+const TAGE = 60;
+function sitzung(name, daten) { const t = crypto.randomBytes(24).toString('hex'); db.sitzungen[t] = Object.assign({ exp: Date.now() + TAGE * 864e5 }, daten); save(); return { 'Set-Cookie': `${name}=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${TAGE * 86400}` }; }
+const wer = (req, name) => { const s = db.sitzungen[cookies(req)[name]]; return s && s.exp > Date.now() ? s : null; };
+const abmelden = (req, res, name) => { delete db.sitzungen[cookies(req)[name]]; save(); send(res, 200, { ok: true }, { 'Set-Cookie': `${name}=; Path=/; Max-Age=0` }); };
+// Bremse gegen Passwort-Raten: 10 Fehlversuche pro Konto, dann 1 Minute Pause
+const fehl = new Map();
+function login(liste, konto, pw) {
+  const f = fehl.get(konto);
+  if (f && f.n >= 10 && f.bis > Date.now()) throw new Fehler('Zu viele Versuche. Bitte eine Minute warten.', 429);
+  const u = liste.find(x => norm(x.login) === konto);
+  if (!u || !pwOk(pw || '', u)) { if (fehl.size > 5000) fehl.clear(); fehl.set(konto, { n: f && f.bis > Date.now() ? f.n + 1 : 1, bis: Date.now() + 60000 }); throw new Fehler('Benutzername oder Passwort ist falsch.', 401); }
+  fehl.delete(konto); return u;
+}
+const pwPruefen = pw => { if (String(pw || '').length < 6) throw new Fehler('Das Passwort braucht mindestens 6 Zeichen.'); };
+
+// ---------- Schüler ----------
+const klasseVon = u => db.klassen.find(k => k.id === u.klasse);
+const fertige = uid => db.versuche.filter(v => v.user === uid && v.schritt === 7);
+function beste(uid) { const b = {}; for (const v of fertige(uid).sort((a, c) => a.ende - c.ende)) { const x = b[v.fall] || (b[v.fall] = { erste: v.summe, n: 0, summe: -1 }); x.n++; if (v.summe > x.summe) Object.assign(x, { summe: v.summe, sterne: v.sterne }); } return b; }
+function offen(k, b, fallId) {
+  if (!k.themen.includes(L.levelVon(fallId))) return false;
+  if (!k.reihenfolge) return true;
+  const folge = L.FOLGE.filter(x => k.themen.includes(L.levelVon(x))), i = folge.indexOf(fallId);
+  return folge.slice(0, i).every(x => b[x] && b[x].summe >= 50);
+}
+function karte(u) {
+  const k = klasseVon(u), b = beste(u.id), laufend = {};
+  for (const v of db.versuche) if (v.user === u.id && v.schritt < 7) laufend[v.fall] = v.id;
+  const fall = (x, s) => ({ id: x.id, titel: x.titel, kunde: s ? x.text : `${x.kunde.n}, ${x.kunde.f}`, offen: offen(k, b, x.id), beste: b[x.id] || null, laufend: laufend[x.id] || null });
+  return { name: u.first, login: u.login, klasse: k.name, ki: k.ki && KI.bereit(), reihenfolge: k.reihenfolge,
+    level: L.LEVEL.map(l => Object.assign({}, l, { frei: k.themen.includes(l.id), faelle: l.id === '7900' ? L.SPEZIAL.map(s => fall(s, true)) : L.ALLE.filter(f => L.levelVon(f.id) === l.id).map(f => fall(f)) })) };
+}
+const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
+function loginName(first, last) { // Vorname.N, bei Doppelung mehr Buchstaben
+  const c = s => s.replace(/[^\p{L}\p{N}-]/gu, ''); const f = gross(c(first)), l = gross(c(last));
+  for (let n = 1; n <= l.length; n++) { const x = `${f}.${l.slice(0, n)}`; if (!db.schueler.some(u => norm(u.login) === norm(x))) return x; }
+  for (let n = 2; ; n++) { const x = `${f}.${l}${n}`; if (!db.schueler.some(u => norm(u.login) === norm(x))) return x; }
+}
+const arbeitet = new Set();
+
+async function schueler(req, res, weg) {
+  const P = req.method === 'POST';
+  if (P && weg === 'registrieren') {
+    const d = await body(req), first = String(d.first || '').trim().slice(0, 40), last = String(d.last || '').trim().slice(0, 40);
+    const k = db.klassen.find(x => x.code === String(d.code || '').trim().toUpperCase());
+    if (!k) throw new Fehler('Diesen Klassencode gibt es nicht.');
+    if (!/\p{L}/u.test(first) || !/\p{L}/u.test(last)) throw new Fehler('Bitte Vorname und Nachname eingeben.');
+    pwPruefen(d.pw);
+    const u = Object.assign({ id: id(), klasse: k.id, first, last, login: loginName(first, last), seit: Date.now() }, hash(d.pw));
+    db.schueler.push(u); save(); return send(res, 200, { login: u.login }, sitzung('sim_s', { s: u.id }));
+  }
+  if (P && weg === 'anmelden') { const d = await body(req); const u = login(db.schueler, norm(d.login), d.pw); return send(res, 200, { login: u.login }, sitzung('sim_s', { s: u.id })); }
+  if (P && weg === 'abmelden') return abmelden(req, res, 'sim_s');
+  const si = wer(req, 'sim_s'), u = si && db.schueler.find(x => x.id === si.s);
+  if (!u || !klasseVon(u)) throw new Fehler('Bitte anmelden.', 401);
+  if (weg === 'karte') return send(res, 200, karte(u));
+  if (P && weg === 'start') {
+    const { fall } = await body(req); if (!L.FOLGE.includes(fall)) throw new Fehler('Diesen Fall gibt es nicht.', 404);
+    if (!offen(klasseVon(u), beste(u.id), fall)) throw new Fehler('Dieser Fall ist noch nicht freigeschaltet.', 403);
+    db.versuche = db.versuche.filter(v => !(v.user === u.id && v.fall === fall && v.schritt < 7)); // offener Versuch wird ersetzt
+    const v = S.neu(fall, crypto.randomBytes(6).toString('hex'), id()); v.user = u.id; v.ki = klasseVon(u).ki && KI.bereit();
+    db.versuche.push(v); save(); return send(res, 200, { id: v.id });
+  }
+  const m = weg.match(/^versuch\/([0-9a-f]{16})(?:\/([a-z]+))?$/);
+  const v = m && db.versuche.find(x => x.id === m[1] && x.user === u.id);
+  if (!v) throw new Fehler('Diesen Versuch gibt es nicht.', 404);
+  const f = L.fall(v.basis), was = m[2];
+  if (!was) return send(res, 200, S.zeige(v, f));
+  if (!P) throw new Fehler('Nicht erlaubt.', 405);
+  const d = await body(req), muss = { sagen: 1, weiter: 1, theorien: 2, test: 3, diagnose: 3, plan: 4, check: 5, doku: 6, feedback: 7 }[was];
+  if (muss !== v.schritt) throw new Fehler('Dieser Schritt ist gerade nicht dran.', 409);
+  if (arbeitet.has(v.id)) throw new Fehler('Bitte kurz warten, der Kunde spricht noch.', 409);
+  arbeitet.add(v.id);
+  try {
+    let extra = {};
+    if (was === 'sagen') {
+      const text = String(d.text || '').trim().slice(0, 500), s = L.spezial(v.fall);
+      if (!text) throw new Fehler('Bitte etwas schreiben.');
+      if (v.komm.n >= (s && s.max || 40)) throw new Fehler('Der Kunde hat keine Zeit mehr. Gehen Sie weiter zu Schritt 2.');
+      const a = S.analysiere(v, f, s, text, !!d.karte);
+      let antwort = null, themen = a.themen, ki = false;
+      if (v.ki && klasseVon(u).ki) try { const r = await KI.kunde(v, f, a, text, u); antwort = r.antwort; themen = a.boese ? [] : [...new Set([...a.themen, ...r.themen])]; ki = true; } catch (e) { console.error('KI:', e.message); }
+      if (!antwort) antwort = S.standardAntwort(v, f, a, text); // Ersatz ohne KI
+      v.verlauf.push({ von: 't', text, karte: !!d.karte || undefined, hinweis: a.hinweise.join(' ') || undefined }, { von: 'k', text: antwort, ki: ki || undefined });
+      S.merke(v, f, a, themen);
+    }
+    if (was === 'weiter') { if (v.komm.n < 2) throw new Fehler('Sprechen Sie zuerst mit dem Kunden.'); S.punkteGespraech(v, f); v.schritt = 2; }
+    if (was === 'theorien') S.theorien(v, f, d.wahl);
+    if (was === 'test') S.test(v, f, d.i);
+    if (was === 'diagnose') extra.richtig = S.diagnose(v, f, d.i);
+    if (was === 'plan') S.plan(v, f, d.wahl);
+    if (was === 'check') S.check(v, f, d.wahl);
+    if (was === 'doku') S.doku(v, f, d);
+    if (was === 'feedback') { if (!v.ki || !klasseVon(u).ki) throw new Fehler('Die KI ist nicht eingeschaltet.'); if (!v.kiFeedback) try { v.kiFeedback = await KI.feedback(v, f, u); } catch { throw new Fehler('Die KI antwortet gerade nicht. Bitte später noch einmal versuchen.', 503); } }
+    save(); return send(res, 200, Object.assign(S.zeige(v, f), extra));
+  } catch (e) { if (e instanceof Fehler) throw e; if (e.constructor === Error) throw new Fehler(e.message); throw e; } finally { arbeitet.delete(v.id); }
+}
+
+// ---------- Lehrkräfte ----------
+const meine = t => db.klassen.filter(k => t.admin || k.lehrer === t.id);
+async function lehrer(req, res, weg, q) {
+  const P = req.method === 'POST';
+  if (P && weg === 'anmelden') { const d = await body(req); const t = login(db.lehrer, norm(d.login), d.pw); return send(res, 200, { ok: true }, sitzung('sim_l', { l: t.id })); }
+  if (P && weg === 'abmelden') return abmelden(req, res, 'sim_l');
+  const si = wer(req, 'sim_l'), t = si && db.lehrer.find(x => x.id === si.l);
+  if (!t) throw new Fehler('Bitte anmelden.', 401);
+  const klasse = x => { const k = meine(t).find(y => y.id === x); if (!k) throw new Fehler('Klasse nicht gefunden.', 404); return k; };
+  const kind = x => { const u = db.schueler.find(y => y.id === x); if (!u) throw new Fehler('Schüler nicht gefunden.', 404); klasse(u.klasse); return u; };
+  const admin = () => { if (!t.admin) throw new Fehler('Nur für Administratoren.', 403); };
+
+  if (weg === 'start') return send(res, 200, { name: t.name, admin: t.admin, ki: KI.info(), level: L.LEVEL.map(l => ({ id: l.id, titel: l.titel })),
+    klassen: meine(t).map(k => ({ id: k.id, name: k.name, code: k.code, themen: k.themen, reihenfolge: k.reihenfolge, ki: k.ki, anzahl: db.schueler.filter(u => u.klasse === k.id).length, lehrer: (db.lehrer.find(x => x.id === k.lehrer) || {}).name })),
+    lehrer: t.admin ? db.lehrer.map(x => ({ id: x.id, name: x.name, login: x.login, admin: x.admin })) : [] });
+  if (weg === 'klasse' && !P) {
+    const k = klasse(q.get('id')), us = db.schueler.filter(u => u.klasse === k.id).sort((a, b) => a.last.localeCompare(b.last, 'de'));
+    return send(res, 200, { id: k.id, name: k.name, faelle: L.FOLGE.map(x => ({ id: x, titel: L.titelVon(x) })), schueler: us.map(u => ({ id: u.id, name: `${u.last}, ${u.first}`, login: u.login, beste: beste(u.id) })) });
+  }
+  if (weg === 'schueler') {
+    const u = kind(q.get('id'));
+    return send(res, 200, { id: u.id, name: `${u.first} ${u.last}`, versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: `${v.fall} ${L.titelVon(v.fall)}`, ...S.zeige(v, L.fall(v.basis)) })) });
+  }
+  if (weg === 'csv') {
+    const k = klasse(q.get('id')), z = x => { let s = String(x ?? ''); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const zeilen = [['Nachname', 'Vorname', 'Benutzername', ...L.FOLGE.flatMap(x => [`${x} ${L.titelVon(x)} (bestes)`, `${x} (erster Versuch)`]), 'Gelöst', 'Durchschnitt']];
+    for (const u of db.schueler.filter(u => u.klasse === k.id)) { const b = beste(u.id), w = L.FOLGE.map(x => b[x] ? b[x].summe : ''), da = w.filter(x => x !== ''); zeilen.push([u.last, u.first, u.login, ...L.FOLGE.flatMap(x => b[x] ? [b[x].summe, b[x].erste] : ['', '']), da.filter(x => x >= 50).length, da.length ? String(Math.round(da.reduce((a, c) => a + c, 0) / da.length)) : '']); }
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="Support-Simulator_${k.name.replace(/[^\w.-]+/g, '_')}.csv"` });
+    return res.end('\ufeff' + zeilen.map(r => r.map(z).join(';')).join('\r\n'));
+  }
+  if (!P) throw new Fehler('Nicht gefunden.', 404);
+  const d = await body(req);
+  if (weg === 'klasse/neu') {
+    const name = String(d.name || '').trim().slice(0, 40); if (!name) throw new Fehler('Bitte einen Namen eingeben.');
+    if (db.klassen.some(k => norm(k.name) === norm(name))) throw new Fehler('Diese Klasse gibt es schon.');
+    let c; do c = code(6); while (db.klassen.some(k => k.code === c));
+    db.klassen.push({ id: id(), name, code: c, lehrer: t.id, themen: L.LEVEL.map(l => l.id), reihenfolge: true, ki: false });
+  } else if (weg === 'klasse/aendern') {
+    const k = klasse(d.id);
+    if (Array.isArray(d.themen)) k.themen = L.LEVEL.map(l => l.id).filter(x => d.themen.includes(x));
+    if (typeof d.reihenfolge === 'boolean') k.reihenfolge = d.reihenfolge;
+    if (typeof d.ki === 'boolean') k.ki = d.ki;
+  } else if (weg === 'klasse/loeschen') {
+    const k = klasse(d.id), us = new Set(db.schueler.filter(u => u.klasse === k.id).map(u => u.id));
+    if (norm(d.name) !== norm(k.name)) throw new Fehler('Der Klassenname stimmt nicht überein.');
+    db.klassen = db.klassen.filter(x => x !== k); db.schueler = db.schueler.filter(u => !us.has(u.id)); db.versuche = db.versuche.filter(v => !us.has(v.user));
+    for (const [x, s] of Object.entries(db.sitzungen)) if (us.has(s.s)) delete db.sitzungen[x];
+  } else if (weg === 'schueler/passwort') {
+    const u = kind(d.id), pw = code(8); Object.assign(u, hash(pw)); save(); return send(res, 200, { pw });
+  } else if (weg === 'schueler/loeschen') {
+    const u = kind(d.id); db.schueler = db.schueler.filter(x => x !== u); db.versuche = db.versuche.filter(v => v.user !== u.id);
+  } else if (weg === 'passwort') {
+    if (!pwOk(d.alt || '', t)) throw new Fehler('Das alte Passwort ist falsch.'); pwPruefen(d.neu); Object.assign(t, hash(d.neu));
+  } else if (weg === 'lehrer/neu') {
+    admin(); const l = String(d.login || '').trim().slice(0, 40), name = String(d.name || '').trim().slice(0, 60); if (!l || !name) throw new Fehler('Bitte Name und Benutzername eingeben.');
+    if (db.lehrer.some(x => norm(x.login) === norm(l))) throw new Fehler('Diesen Benutzernamen gibt es schon.');
+    pwPruefen(d.pw); db.lehrer.push(Object.assign({ id: id(), name, login: l, admin: !!d.admin }, hash(d.pw)));
+  } else if (weg === 'lehrer/loeschen') {
+    admin(); if (d.id === t.id) throw new Fehler('Das eigene Konto kann nicht gelöscht werden.');
+    for (const k of db.klassen) if (k.lehrer === d.id) k.lehrer = t.id; db.lehrer = db.lehrer.filter(x => x.id !== d.id);
+  } else if (weg === 'ki/test') {
+    try { const t0 = Date.now(); const a = await KI.chat([{ role: 'system', content: 'Du bist ein Kunde am Telefon. Antworte mit einem kurzen deutschen Satz.' }, { role: 'user', content: 'Guten Tag, wie kann ich Ihnen helfen?' }], { max: 100 }); return send(res, 200, { antwort: a.slice(0, 400), ms: Date.now() - t0 }); }
+    catch (e) { throw new Fehler('KI-Test fehlgeschlagen: ' + (e.cause && e.cause.code ? e.cause.code + ' ' : '') + e.message, 502); }
+  } else throw new Fehler('Nicht gefunden.', 404);
+  save(); send(res, 200, { ok: true });
+}
+
+// ---------- Dateien ----------
+const TYP = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+function datei(res, p) {
+  const name = { '/': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html' }[p] || path.basename(p), ziel = path.join(PUB, name);
+  if (!TYP[path.extname(name)] || !fs.existsSync(ziel)) { res.writeHead(404); return res.end('Nicht gefunden'); }
+  res.writeHead(200, { 'Content-Type': TYP[path.extname(name)], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'" });
+  res.end(fs.readFileSync(ziel));
+}
+http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x'), p = decodeURIComponent(url.pathname);
+    if (p === '/health') return send(res, 200, { ok: true });
+    if (p.startsWith('/api/lehrer/')) return await lehrer(req, res, p.slice(12), url.searchParams);
+    if (p.startsWith('/api/')) return await schueler(req, res, p.slice(5));
+    datei(res, p);
+  } catch (e) { if (res.headersSent) return res.end(); if (!(e instanceof Fehler)) console.error(e); send(res, e.status || 500, { fehler: e instanceof Fehler ? e.message : 'Interner Fehler. Bitte noch einmal versuchen.' }); }
+}).listen(PORT, () => console.log(`Support-Simulator läuft auf Port ${PORT}. KI: ${KI.bereit() ? KI.info().modell : 'aus'}`));
