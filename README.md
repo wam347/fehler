@@ -27,6 +27,10 @@ Ab 50 Punkten gilt ein Fall als gelöst.
 - **Anleitung** in einfacher Sprache
 - **Lexikon** nach den Arbeitsblättern 1600 und 7000 bis 7910, mit Suche und Filter nach Level: Begriffe, Fehlertabellen (Problem, Ursache, Lösung), Pieptöne zum Anhören, Checklisten
   - Die Pieptöne (AMI und Award) stehen nicht in den Arbeitsblättern. Quellen: [MSI](https://forum-en.msi.com/faq/article/printer/bios-beep-codes), [Indiana University](https://kb.iu.edu/d/afzy). Sie hängen vom Hersteller ab, es gilt das Mainboard-Handbuch.
+- **Arbeitsgruppen** (je Klasse abschaltbar): Ein Schüler eröffnet eine Gruppe, die anderen treten in der Übersicht bei.
+  - **Team-Modus** (2 bis 5): ein Ticket gemeinsam lösen. Alle sehen denselben Stand. Beim Fragen und Testen wird abgewechselt (nach 30 Sekunden darf man wieder). Theorien, Ursache, Plan, Prüfung und Ticket gelten erst, wenn alle Anwesenden zustimmen. Mit Team-Chat.
+  - **Wettkampf** (2 bis 8): alle gleichzeitig am selben Fall, mit Live-Zwischenstand und wählbarem Zeitlimit. Es zählen die Punkte, bei Gleichstand die Zeit. Die Musterlösung kommt erst, wenn alle fertig sind.
+  - Team-Ergebnisse zählen nicht als Einzelleistung, Wettkampf-Ergebnisse schon. Im Lehrerbereich zeigt „Arbeitsgruppen ansehen“ Ergebnisse, Gespräch und die Beiträge jedes Einzelnen.
 - **Klassen-Chat** und **Rangliste** (nur die eigene Klasse, je Klasse abschaltbar)
 - **Anmeldung:** Klassencode, Vorname und erster Buchstabe des Nachnamens. Der Benutzername ist `Vorname.N`. Gibt es ihn schon, fragt das Spiel nach den ersten zwei Buchstaben (`Vorname.Na`). Mehr vom Nachnamen wird nicht gespeichert.
 - **Lehrerbereich:** Klassen mit Schuljahr, mehrere gleichberechtigte Lehrkräfte je Klasse, Themen freigeben, feste Reihenfolge, Auswertung, CSV, Chat mitlesen und löschen
@@ -114,6 +118,7 @@ Die Fälle stehen in `faelle/`. Einen vorhandenen Fall kopieren und anpassen. Di
 | `muster` | Beispielerklärung für den Kunden |
 
 Danach prüfen: Zahl der Fälle in `test.js` anpassen und `node test.js` ausführen. Der Test spielt jeden Fall einmal perfekt durch.
+Arbeitsgruppen prüfen: `node test-gruppen.js`.
 
 ## 4. Übersetzungen anpassen
 

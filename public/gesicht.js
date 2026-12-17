@@ -6,6 +6,7 @@ let modus = 'de'; try { modus = localStorage.sprache || 'de'; } catch {}
 if (!['de', 'en', 'de-uk', 'de-tr'].includes(modus) || !window.UI) modus = 'de';
 const TX = {}, UIM = new Map(), UIP = [];
 for (const [de, ...t] of window.UI || []) /\{\d\}/.test(de) ? UIP.push([new RegExp('^' + de.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.+?)') + '$', 's'), (de.match(/\{\d\}/g)), t]) : UIM.set(de, t);
+UIP.sort((a, b) => b[0].source.length - a[0].source.length); // genaue Muster zuerst
 const zweit = () => ({ en: 'en', 'de-uk': 'uk', 'de-tr': 'tr' }[modus]);
 function finde(de) {
   const l = zweit(); if (!l) return null; const i = ['en', 'uk', 'tr'].indexOf(l);

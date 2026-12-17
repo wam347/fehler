@@ -149,3 +149,28 @@ Der Chat ist ausgeschaltet.|The chat is switched off.|Чат вимкнений.
 Bitte bleiben Sie im Chat freundlich.|Please stay friendly in the chat.|Будьте ввічливі в чаті.|Lütfen sohbette nazik olun.
 Bitte nicht so schnell schreiben.|Please do not write so fast.|Не пишіть так швидко.|Lütfen bu kadar hızlı yazmayın.
 Interner Fehler. Bitte noch einmal versuchen.|Internal error. Please try again.|Внутрішня помилка. Спробуйте ще раз.|İç hata. Lütfen tekrar deneyin.
+
+# Arbeitsgruppen
+{0} möchte das Gespräch beenden.|{0} wants to end the conversation.|{0} хоче завершити розмову.|{0} görüşmeyi bitirmek istiyor.
+{0} möchte diese Theorien festlegen.|{0} wants to set these theories.|{0} хоче затвердити ці теорії.|{0} bu teorileri belirlemek istiyor.
+{0} schlägt diese Ursache vor:|{0} suggests this cause:|{0} пропонує цю причину:|{0} bu nedeni öneriyor:
+{0} möchte diesen Plan umsetzen.|{0} wants to carry out this plan.|{0} хоче виконати цей план.|{0} bu planı uygulamak istiyor.
+{0} möchte die Prüfung abschließen.|{0} wants to finish the check.|{0} хоче завершити перевірку.|{0} kontrolü bitirmek istiyor.
+{0} möchte das Ticket abschließen.|{0} wants to close the ticket.|{0} хоче закрити тікет.|{0} bileti kapatmak istiyor.
+Richtig! Das ist die Ursache.|Correct! That is the cause.|Правильно! Це причина.|Doğru! Neden bu.
+Das ist nicht die Ursache. Testen Sie weiter oder stellen Sie eine neue Theorie auf.|That is not the cause. Keep testing or set up a new theory.|Це не причина. Перевіряйте далі або висуньте нову теорію.|Neden bu değil. Test etmeye devam edin veya yeni teori kurun.
+{0} ist noch nicht einverstanden. Sprechen Sie im Team darüber.|{0} does not agree yet. Talk about it in the team.|{0} ще не погоджується. Обговоріть це в команді.|{0} henüz aynı fikirde değil. Ekipte konuşun.
+{0} schreibt gerade in diesem Feld.|{0} is writing in this field right now.|{0} зараз пише в цьому полі.|{0} şu an bu alana yazıyor.
+Jetzt ist jemand anderes aus dem Team dran. Nach 30 Sekunden dürfen Sie wieder.|Now it is someone else's turn in the team. After 30 seconds you may go again.|Тепер черга іншого з команди. Через 30 секунд ви знову можете.|Şimdi ekipten başkasının sırası. 30 saniye sonra yine yapabilirsiniz.
+Es gibt schon einen Vorschlag. Bitte zuerst abstimmen.|There is already a suggestion. Please vote first.|Уже є пропозиція. Спершу проголосуйте.|Zaten bir öneri var. Lütfen önce oylayın.
+Sie sind schon in einer Arbeitsgruppe.|You are already in a group.|Ви вже в робочій групі.|Zaten bir çalışma grubundasınız.
+Sie brauchen mindestens zwei Personen.|You need at least two people.|Потрібно щонайменше дві особи.|En az iki kişi gerekli.
+Arbeitsgruppen sind ausgeschaltet.|Groups are switched off.|Робочі групи вимкнені.|Çalışma grupları kapalı.
+Diese Arbeitsgruppe gibt es nicht mehr.|This group no longer exists.|Цієї робочої групи вже немає.|Bu çalışma grubu artık yok.
+Die Arbeitsgruppe ist voll.|The group is full.|Робоча група заповнена.|Çalışma grubu dolu.
+Das kann nur die Gruppenleitung.|Only the group leader can do that.|Це може лише керівник групи.|Bunu sadece grup lideri yapabilir.
+Das Spiel hat schon begonnen.|The game has already started.|Гра вже почалася.|Oyun zaten başladı.
+Das Spiel läuft noch.|The game is still running.|Гра ще триває.|Oyun hâlâ sürüyor.
+Für den Team-Modus sind das zu viele Personen.|That is too many people for team mode.|Забагато людей для командного режиму.|Ekip modu için çok fazla kişi.
+Der Wettkampf ist beendet.|The competition is over.|Змагання завершене.|Yarışma bitti.
+Diesen Fall spielen Sie gerade im Wettkampf.|You are playing this case in the competition right now.|Ви зараз граєте цей випадок у змаганні.|Bu vakayı şu an yarışmada oynuyorsunuz.

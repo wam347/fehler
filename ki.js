@@ -45,6 +45,7 @@ async function chat(messages, opt = {}) {
 
 // Namen und Kontaktdaten des Schülers entfernen, bevor Text zur KI geht
 function anonym(text, u) {
+  for (const w of u.weitere || []) text = anonym(text, w); // Namen der anderen im Team
   let t = String(text).replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[E-Mail]').replace(/\+?\d[\d /-]{6,}\d/g, '[Nummer]');
   const v = u.first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // Vorname, auch mit folgendem Nachnamen

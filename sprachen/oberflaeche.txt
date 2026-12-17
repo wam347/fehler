@@ -180,3 +180,75 @@ Mögliche Ursache|Possible cause|Можлива причина|Olası neden
 Mögliche Lösung|Possible solution|Можливе рішення|Olası çözüm
 Linux|Linux|Linux|Linux
 RAID|RAID|RAID|RAID
+# Arbeitsgruppen
+In der Arbeitsgruppe spielen|Play in a group|Грати в робочій групі|Çalışma grubunda oyna
+Spielen Sie zur gleichen Zeit mit anderen aus Ihrer Klasse.|Play at the same time as others from your class.|Грайте одночасно з іншими з вашого класу.|Sınıfınızdan başkalarıyla aynı anda oynayın.
+Team-Modus|Team mode|Командний режим|Ekip modu
+Wettkampf|Competition|Змагання|Yarışma
+Sie lösen ein Ticket gemeinsam. Alle sehen dasselbe und entscheiden zusammen. 2 bis 5 Personen.|You solve one ticket together. Everyone sees the same and you decide together. 2 to 5 people.|Ви разом розв'язуєте один тікет. Усі бачать те саме і вирішують разом. Від 2 до 5 осіб.|Bir bileti birlikte çözersiniz. Herkes aynı şeyi görür, birlikte karar verirsiniz. 2 ile 5 kişi.
+Alle lösen gleichzeitig denselben Fall, jeder für sich. Die meisten Punkte gewinnen. 2 bis 8 Personen.|Everyone solves the same case at the same time, each alone. Most points win. 2 to 8 people.|Усі одночасно розв'язують той самий випадок, кожен сам. Перемагає більше балів. Від 2 до 8 осіб.|Herkes aynı vakayı aynı anda tek başına çözer. En çok puan kazanır. 2 ile 8 kişi.
+Team gründen|Create a team|Створити команду|Ekip kur
+Wettkampf eröffnen|Open a competition|Відкрити змагання|Yarışma aç
+Offene Arbeitsgruppen|Open groups|Відкриті групи|Açık gruplar
+Gerade ist keine Arbeitsgruppe offen.|No group is open right now.|Зараз немає відкритих груп.|Şu an açık grup yok.
+Beitreten|Join|Приєднатися|Katıl
+Zurück zur Arbeitsgruppe|Back to the group|Назад до групи|Gruba dön
+läuft schon|already running|уже триває|zaten başladı
+Zufälliger Fall|Random case|Випадковий випадок|Rastgele vaka
+{0} von {1} Personen|{0} of {1} people|{0} з {1} осіб|{0} / {1} kişi
+Leitung: {0}|Leader: {0}|Керівник: {0}|Lider: {0}
+Ihre Arbeitsgruppe|Your group|Ваша робоча група|Çalışma grubunuz
+Wer mitspielen will, wählt Ihre Gruppe in der Übersicht aus.|Anyone who wants to play selects your group in the overview.|Хто хоче грати, вибирає вашу групу в огляді.|Oynamak isteyen, genel bakışta grubunuzu seçer.
+Spielart|Type of game|Вид гри|Oyun türü
+Fall|Case|Випадок|Vaka
+Zeitlimit|Time limit|Обмеження часу|Süre sınırı
+ohne Zeitlimit|no time limit|без обмеження|süresiz
+{0} Minuten|{0} minutes|{0} хвилин|{0} dakika
+Spiel starten|Start the game|Почати гру|Oyunu başlat
+Warten Sie auf mindestens eine weitere Person.|Wait for at least one more person.|Зачекайте ще принаймні одну особу.|En az bir kişi daha bekleyin.
+{0} wählt den Fall aus und startet das Spiel.|{0} chooses the case and starts the game.|{0} вибирає випадок і починає гру.|{0} vakayı seçer ve oyunu başlatır.
+Gruppe verlassen|Leave the group|Вийти з групи|Gruptan ayrıl
+Wirklich aus der laufenden Gruppe aussteigen?|Really leave the running group?|Справді вийти з групи під час гри?|Devam eden gruptan gerçekten ayrılmak istiyor musunuz?
+Wettkampf beenden|End the competition|Завершити змагання|Yarışmayı bitir
+Den Wettkampf für alle beenden? Es zählen die Punkte bis jetzt.|End the competition for everyone? The points so far count.|Завершити змагання для всіх? Рахуються бали на цей момент.|Yarışma herkes için bitsin mi? Şu ana kadarki puanlar sayılır.
+gerade nicht da|away right now|зараз немає|şu an yok
+Sie|You|Ви|Siz
+Ihr Team|Your team|Ваша команда|Ekibiniz
+{0} von {1} haben zugestimmt|{0} of {1} have agreed|Погодилися {0} з {1}|{1} kişiden {0} kabul etti
+Zustimmen|Agree|Погодитися|Kabul et
+Nicht einverstanden|Disagree|Не згоден|Katılmıyorum
+Vorschlag zurückziehen|Withdraw the suggestion|Відкликати пропозицію|Öneriyi geri çek
+Sie waren gerade dran. Jetzt fragt oder testet jemand anderes.|You have just had a turn. Now someone else asks or tests.|Ви щойно ходили. Тепер питає або перевіряє хтось інший.|Az önce sıra sizdeydi. Şimdi başkası soruyor veya test ediyor.
+Alle im Team wählen gemeinsam aus. Entscheidungen gelten erst, wenn alle zustimmen.|Everyone in the team chooses together. Decisions only count when everyone agrees.|Усі в команді вибирають разом. Рішення діє, лише коли всі погодяться.|Ekipte herkes birlikte seçer. Kararlar ancak herkes kabul edince geçerlidir.
+Team-Chat|Team chat|Чат команди|Ekip sohbeti
+Nachricht an das Team ...|Message to the team ...|Повідомлення команді ...|Ekibe mesaj ...
+{0} schreibt hier|{0} is writing here|{0} тут пише|{0} burada yazıyor
+Zwischenstand|Current standings|Поточний стан|Ara durum
+Noch {0} Minuten|{0} minutes left|Залишилося хвилин: {0}|{0} dakika kaldı
+Schritt {0}|Step {0}|Крок {0}|Adım {0}
+fertig|finished|готово|bitti
+ausgestiegen|left|вийшов|ayrıldı
+nicht fertig|not finished|не закінчено|bitmedi
+Sie sind fertig.|You are finished.|Ви закінчили.|Bitirdiniz.
+Warten Sie, bis alle fertig sind. Danach sehen Sie die Musterlösung.|Wait until everyone is finished. Then you will see the model solution.|Зачекайте, доки всі закінчать. Потім побачите зразкове рішення.|Herkes bitirene kadar bekleyin. Sonra örnek çözümü görürsünüz.
+{0} gewinnt!|{0} wins!|Перемагає {0}!|{0} kazandı!
+Unentschieden|Draw|Нічия|Berabere
+Wettkampf beendet|Competition over|Змагання завершене|Yarışma bitti
+Die Zeit ist um.|Time is up.|Час вийшов.|Süre doldu.
+Zeit|Time|Час|Süre
+Stand|Status|Стан|Durum
+Bei gleichen Punkten gewinnt, wer schneller war.|If the points are equal, the faster person wins.|За однакових балів перемагає швидший.|Puanlar eşitse daha hızlı olan kazanır.
+Meine Auswertung|My results|Мій результат|Sonuçlarım
+Zum Ergebnis der Gruppe|To the group result|До результату групи|Grup sonucuna
+Neue Runde|New round|Новий раунд|Yeni tur
+Zur neuen Runde|To the new round|До нового раунду|Yeni tura
+So haben Sie zusammengearbeitet|How you worked together|Як ви працювали разом|Birlikte nasıl çalıştınız
+Fragen an den Kunden gestellt|Questions asked|Поставлені запитання|Sorulan sorular
+Auswahl|Selections|Вибір|Seçimler
+Vorschläge|Suggestions|Пропозиції|Öneriler
+Ticketfelder|Ticket fields|Поля тікета|Bilet alanları
+Tests|Tests|Тести|Testler
+Team-Ergebnisse zählen nicht für die Rangliste und die Freischaltung.|Team results do not count for the ranking or for unlocking cases.|Результати команди не враховуються в рейтингу і для відкриття випадків.|Ekip sonuçları sıralama ve vaka açma için sayılmaz.
+Im Team-Modus lösen Sie ein Ticket gemeinsam. Im Wettkampf lösen alle gleichzeitig denselben Fall.|In team mode you solve one ticket together. In the competition everyone solves the same case at the same time.|У командному режимі ви разом розв'язуєте тікет. У змаганні всі одночасно розв'язують той самий випадок.|Ekip modunda bir bileti birlikte çözersiniz. Yarışmada herkes aynı vakayı aynı anda çözer.
+{0} von 3 Sternen|{0} of 3 stars|{0} з 3 зірок|3 yıldızdan {0}
+Leitung|Leader|Керівник|Lider

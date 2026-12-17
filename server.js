@@ -9,7 +9,7 @@ const DB = path.join(DATA, 'db.json'), PUB = path.join(__dirname, 'public');
 
 // ---------- Daten ----------
 fs.mkdirSync(DATA, { recursive: true });
-let db = { klassen: [], schueler: [], lehrer: [], versuche: [], chat: [], sitzungen: {} };
+let db = { klassen: [], schueler: [], lehrer: [], versuche: [], gruppen: [], chat: [], sitzungen: {} };
 if (fs.existsSync(DB)) try { db = Object.assign(db, JSON.parse(fs.readFileSync(DB, 'utf8'))); } catch (e) { fs.copyFileSync(DB, DB + '.defekt-' + Date.now()); console.error('db.json ist defekt, Kopie angelegt.', e.message); }
 let timer = null, seit = 0;
 function flush() { clearTimeout(timer); timer = null; if (!seit) return; seit = 0; fs.writeFileSync(DB + '.tmp', JSON.stringify(db)); fs.renameSync(DB + '.tmp', DB); }
@@ -30,7 +30,7 @@ if (!db.lehrer.length) {
 }
 // ältere Datenstände ergänzen
 const schuljahr = () => { const d = new Date(), j = d.getFullYear() - (d.getMonth() < 7 ? 1 : 0); return `${j}/${j + 1}`; };
-for (const k of db.klassen) { k.lehrerIds = k.lehrerIds || []; k.jahr = k.jahr || schuljahr(); if (k.chat === undefined) k.chat = true; if (k.rangliste === undefined) k.rangliste = true; }
+for (const k of db.klassen) { k.lehrerIds = k.lehrerIds || []; k.jahr = k.jahr || schuljahr(); if (k.chat === undefined) k.chat = true; if (k.rangliste === undefined) k.rangliste = true; if (k.gruppen === undefined) k.gruppen = true; }
 
 // ---------- HTTP ----------
 class Fehler extends Error { constructor(t, s = 400) { super(t); this.status = s; } }
@@ -67,9 +67,9 @@ function offen(k, b, fallId) {
 }
 function karte(u) {
   const k = klasseVon(u), b = beste(u.id), laufend = {};
-  for (const v of db.versuche) if (v.user === u.id && v.schritt < 7) laufend[v.fall] = v.id;
+  for (const v of db.versuche) if (v.user === u.id && v.schritt < 7 && !v.gruppe) laufend[v.fall] = v.id;
   const fall = (x, s) => ({ id: x.id, titel: x.titel, kunde: s ? x.text : [x.kunde.n, x.kunde.f], offen: offen(k, b, x.id), beste: b[x.id] || null, laufend: laufend[x.id] || null });
-  return { id: u.id, name: u.first, login: u.login, klasse: `${k.name} ${k.jahr}`, chat: k.chat, rangliste: k.rangliste, ki: k.ki && KI.bereit(), reihenfolge: k.reihenfolge,
+  return { id: u.id, name: u.first, login: u.login, klasse: `${k.name} ${k.jahr}`, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, gruppe: k.gruppen && (G.meine(u.id) || {}).id || null, ki: k.ki && KI.bereit(), reihenfolge: k.reihenfolge,
     level: L.LEVEL.map(l => Object.assign({}, l, { frei: k.themen.includes(l.id), faelle: l.id === '7900' ? L.SPEZIAL.map(s => fall(s, true)) : L.ALLE.filter(f => L.levelVon(f.id) === l.id).map(f => fall(f)) })) };
 }
 const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -93,6 +93,39 @@ function chatNeu(k, vonId, name, text, lehrer) {
   save();
 }
 const arbeitet = new Set();
+
+// Ein Spielzug. Gilt für einzelne Schüler, den Wettkampf und das Team.
+async function aktion(v, u, was, d, lang) {
+  const f = L.fall(v.basis), kiAn = v.ki && (klasseVon(u) || {}).ki;
+  const muss = { sagen: 1, weiter: 1, theorien: 2, test: 3, diagnose: 3, plan: 4, check: 5, doku: 6, feedback: 7 }[was];
+  if (muss !== v.schritt) throw new Fehler('Dieser Schritt ist gerade nicht dran.', 409);
+  if (arbeitet.has(v.id)) throw new Fehler('Bitte kurz warten, der Kunde spricht noch.', 409);
+  arbeitet.add(v.id);
+  try {
+    const extra = {};
+    if (was === 'sagen') {
+      const text = String(d.text || '').trim().slice(0, 500), s = L.spezial(v.fall);
+      if (!text) throw new Fehler('Bitte etwas schreiben.');
+      if (v.komm.n >= (s && s.max || 40)) throw new Fehler('Der Kunde hat keine Zeit mehr. Gehen Sie weiter zu Schritt 2.');
+      const a = S.analysiere(v, f, s, text, !!d.karte, lang);
+      let antwort = null, teile, tx, themen = a.themen, ki = false;
+      if (kiAn) try { const r = await KI.kunde(v, f, a, text, u, lang); antwort = r.antwort; tx = r.tx; themen = a.boese ? [] : [...new Set([...a.themen, ...r.themen])]; ki = true; } catch (e) { console.error('KI:', e.message); }
+      if (!antwort) { teile = S.standardAntwort(v, f, a, text, lang); antwort = teile.join(' '); } // Ersatz ohne KI
+      v.verlauf.push({ von: 't', text, wer: v.user ? undefined : u.id, karte: !!d.karte || undefined, hinweis: a.hinweise.length ? a.hinweise : undefined }, { von: 'k', text: antwort, teile, tx, ki: ki || undefined });
+      S.merke(v, f, a, themen);
+    }
+    if (was === 'weiter') { if (v.komm.n < 2) throw new Fehler('Sprechen Sie zuerst mit dem Kunden.'); S.punkteGespraech(v, f); v.schritt = 2; }
+    if (was === 'theorien') S.theorien(v, f, d.wahl);
+    if (was === 'test') S.test(v, f, d.i);
+    if (was === 'diagnose') extra.richtig = S.diagnose(v, f, d.i);
+    if (was === 'plan') S.plan(v, f, d.wahl);
+    if (was === 'check') S.check(v, f, d.wahl);
+    if (was === 'doku') S.doku(v, f, d, lang);
+    if (was === 'feedback') { if (!kiAn) throw new Fehler('Die KI ist nicht eingeschaltet.'); if (!v.kiFeedback) try { v.kiFeedback = await KI.feedback(v, f, u, lang); save(); } catch { throw new Fehler('Die KI antwortet gerade nicht. Bitte später noch einmal versuchen.', 503); } }
+    return extra;
+  } catch (e) { if (e instanceof Fehler) throw e; if (e.constructor === Error) throw new Fehler(e.message); throw e; } finally { arbeitet.delete(v.id); }
+}
+const G = require('./gruppen')({ db, save, id, Fehler, anzeige, beste, offen, aktion, arbeitet });
 
 async function schueler(req, res, weg, q) {
   const P = req.method === 'POST', lang = req.lang;
@@ -119,48 +152,27 @@ async function schueler(req, res, weg, q) {
     if (P) chatNeu(k, u.id, anzeige(u), (await body(req)).text);
     return sendRoh(res, 200, { ich: u.id, nachrichten: chatVon(k, Number(q.get('seit')) || 0) });
   }
+  if (weg === 'gruppen' || weg.startsWith('gruppe/')) { const k = klasseVon(u); return send(res, 200, await G.anfrage(u, k, weg, P, P ? await body(req) : {}, q, lang, !!(k.ki && KI.bereit()))); }
   if (P && weg === 'start') {
     const { fall } = await body(req); if (!L.FOLGE.includes(fall)) throw new Fehler('Diesen Fall gibt es nicht.', 404);
     if (!offen(klasseVon(u), beste(u.id), fall)) throw new Fehler('Dieser Fall ist noch nicht freigeschaltet.', 403);
-    db.versuche = db.versuche.filter(v => !(v.user === u.id && v.fall === fall && v.schritt < 7)); // offener Versuch wird ersetzt
+    const gr = G.meine(u.id); if (gr && gr.status === 'spiel' && gr.art === 'duell' && gr.fall === fall) throw new Fehler('Diesen Fall spielen Sie gerade im Wettkampf.', 409);
+    db.versuche = db.versuche.filter(v => !(v.user === u.id && v.fall === fall && v.schritt < 7 && !v.gruppe)); // offener Versuch wird ersetzt
     const v = S.neu(fall, crypto.randomBytes(6).toString('hex'), id()); v.user = u.id; v.ki = klasseVon(u).ki && KI.bereit();
     db.versuche.push(v); save(); return send(res, 200, { id: v.id });
   }
   const m = weg.match(/^versuch\/([0-9a-f]{16})(?:\/([a-z]+))?$/);
-  const v = m && db.versuche.find(x => x.id === m[1] && x.user === u.id);
+  const v = m && db.versuche.find(x => x.id === m[1] && G.darf(x, u.id));
   if (!v) throw new Fehler('Diesen Versuch gibt es nicht.', 404);
   const f = L.fall(v.basis), was = m[2];
-  if (!was) return send(res, 200, S.zeige(v, f));
+  if (!was) return send(res, 200, v.user && G.laeuft(v) ? G.ohneLoesung(S.zeige(v, f)) : S.zeige(v, f));
   if (!P) throw new Fehler('Nicht erlaubt.', 405);
-  const d = await body(req), muss = { sagen: 1, weiter: 1, theorien: 2, test: 3, diagnose: 3, plan: 4, check: 5, doku: 6, feedback: 7 }[was];
-  if (muss !== v.schritt) throw new Fehler('Dieser Schritt ist gerade nicht dran.', 409);
-  if (arbeitet.has(v.id)) throw new Fehler('Bitte kurz warten, der Kunde spricht noch.', 409);
-  arbeitet.add(v.id);
-  try {
-    let extra = {};
-    if (was === 'sagen') {
-      const text = String(d.text || '').trim().slice(0, 500), s = L.spezial(v.fall);
-      if (!text) throw new Fehler('Bitte etwas schreiben.');
-      if (v.komm.n >= (s && s.max || 40)) throw new Fehler('Der Kunde hat keine Zeit mehr. Gehen Sie weiter zu Schritt 2.');
-      const a = S.analysiere(v, f, s, text, !!d.karte, lang);
-      let antwort = null, teile, tx, themen = a.themen, ki = false;
-      if (v.ki && klasseVon(u).ki) try { const r = await KI.kunde(v, f, a, text, u, lang); antwort = r.antwort; tx = r.tx; themen = a.boese ? [] : [...new Set([...a.themen, ...r.themen])]; ki = true; } catch (e) { console.error('KI:', e.message); }
-      if (!antwort) { teile = S.standardAntwort(v, f, a, text, lang); antwort = teile.join(' '); } // Ersatz ohne KI
-      v.verlauf.push({ von: 't', text, karte: !!d.karte || undefined, hinweis: a.hinweise.length ? a.hinweise : undefined }, { von: 'k', text: antwort, teile, tx, ki: ki || undefined });
-      S.merke(v, f, a, themen);
-    }
-    if (was === 'weiter') { if (v.komm.n < 2) throw new Fehler('Sprechen Sie zuerst mit dem Kunden.'); S.punkteGespraech(v, f); v.schritt = 2; }
-    if (was === 'theorien') S.theorien(v, f, d.wahl);
-    if (was === 'test') S.test(v, f, d.i);
-    if (was === 'diagnose') extra.richtig = S.diagnose(v, f, d.i);
-    if (was === 'plan') S.plan(v, f, d.wahl);
-    if (was === 'check') S.check(v, f, d.wahl);
-    if (was === 'doku') S.doku(v, f, d, lang);
-    if (was === 'feedback') { if (!v.ki || !klasseVon(u).ki) throw new Fehler('Die KI ist nicht eingeschaltet.'); if (!v.kiFeedback) try { v.kiFeedback = await KI.feedback(v, f, u, lang); } catch { throw new Fehler('Die KI antwortet gerade nicht. Bitte später noch einmal versuchen.', 503); } }
-    save(); return send(res, 200, Object.assign(S.zeige(v, f), extra));
-  } catch (e) { if (e instanceof Fehler) throw e; if (e.constructor === Error) throw new Fehler(e.message); throw e; } finally { arbeitet.delete(v.id); }
+  const d = await body(req), g = G.gruppeVon(v);
+  if (g && !v.user) { await G.teamAktion(g, v, u, was, d, lang); return send(res, 200, { ok: true }); }
+  if (g && was !== 'feedback' && !G.laeuft(v)) throw new Fehler('Der Wettkampf ist beendet.', 409);
+  const extra = await aktion(v, u, was, d, lang); save();
+  const o = Object.assign(S.zeige(v, f), extra); return send(res, 200, g && G.laeuft(v) ? G.ohneLoesung(o) : o);
 }
-
 // ---------- Lehrkräfte ----------
 const meine = t => db.klassen.filter(k => t.admin || k.lehrer === t.id || k.lehrerIds.includes(t.id));
 const lehrerIds = (l, besitzer) => [...new Set((Array.isArray(l) ? l : []).filter(x => x !== besitzer && db.lehrer.some(t => t.id === x)))];
@@ -182,7 +194,7 @@ async function lehrer(req, res, weg, q) {
   const admin = () => { if (!t.admin) throw new Fehler('Nur für Administratoren.', 403); };
 
   if (weg === 'start') return send(res, 200, { id: t.id, name: t.name, admin: t.admin, jahr: schuljahr(), ki: KI.info(), level: L.LEVEL.map(l => ({ id: l.id, titel: l.titel })),
-    klassen: meine(t).map(k => ({ id: k.id, name: k.name, jahr: k.jahr, chat: k.chat, rangliste: k.rangliste, lehrerIds: k.lehrerIds, besitzer: k.lehrer, code: k.code, themen: k.themen, reihenfolge: k.reihenfolge, ki: k.ki, anzahl: db.schueler.filter(u => u.klasse === k.id).length, lehrer: (db.lehrer.find(x => x.id === k.lehrer) || {}).name })),
+    klassen: meine(t).map(k => ({ id: k.id, name: k.name, jahr: k.jahr, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, lehrerIds: k.lehrerIds, besitzer: k.lehrer, code: k.code, themen: k.themen, reihenfolge: k.reihenfolge, ki: k.ki, anzahl: db.schueler.filter(u => u.klasse === k.id).length, lehrer: (db.lehrer.find(x => x.id === k.lehrer) || {}).name })),
     lehrer: db.lehrer.map(x => ({ id: x.id, name: x.name, login: t.admin ? x.login : undefined, admin: x.admin })) });
   if (weg === 'klasse' && !P) {
     const k = klasse(q.get('id')), us = db.schueler.filter(u => u.klasse === k.id).sort((a, b) => a.first.localeCompare(b.first, 'de') || a.last.localeCompare(b.last, 'de'));
@@ -190,8 +202,9 @@ async function lehrer(req, res, weg, q) {
   }
   if (weg === 'schueler') {
     const u = kind(q.get('id'));
-    return send(res, 200, { id: u.id, name: anzeige(u), versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: `${v.fall} ${L.titelVon(v.fall)}`, ...S.zeige(v, L.fall(v.basis)) })) });
+    return send(res, 200, { id: u.id, name: anzeige(u), versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ wettkampf: !!v.gruppe, ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: `${v.fall} ${L.titelVon(v.fall)}`, ...S.zeige(v, L.fall(v.basis)) })) });
   }
+  if (weg === 'gruppen' && !P) { const k = klasse(q.get('id')); return send(res, 200, { name: `${k.name} ${k.jahr}`, gruppen: G.fuerLehrer(k) }); }
   if (weg === 'chat' && !P) { const k = klasse(q.get('id')); return send(res, 200, { name: `${k.name} ${k.jahr}`, nachrichten: chatVon(k, 0) }); }
   if (weg === 'csv') {
     const k = klasse(q.get('id')), z = x => { let s = String(x ?? ''); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
@@ -207,12 +220,12 @@ async function lehrer(req, res, weg, q) {
     const jahr = jahrOk(d.jahr);
     if (db.klassen.some(k => norm(k.name) === norm(name) && k.jahr === jahr)) throw new Fehler('Diese Klasse gibt es in dem Schuljahr schon. Eine zugeordnete Lehrkraft kann Sie eintragen.');
     let c; do c = code(6); while (db.klassen.some(k => k.code === c));
-    db.klassen.push({ id: id(), name, jahr, code: c, lehrer: t.id, lehrerIds: lehrerIds(d.lehrerIds, t.id), chat: true, rangliste: true, themen: L.LEVEL.map(l => l.id), reihenfolge: true, ki: false });
+    db.klassen.push({ id: id(), name, jahr, code: c, lehrer: t.id, lehrerIds: lehrerIds(d.lehrerIds, t.id), chat: true, rangliste: true, gruppen: true, themen: L.LEVEL.map(l => l.id), reihenfolge: true, ki: false });
   } else if (weg === 'klasse/aendern') {
     const k = klasse(d.id);
     if (Array.isArray(d.themen)) k.themen = L.LEVEL.map(l => l.id).filter(x => d.themen.includes(x));
     if (typeof d.reihenfolge === 'boolean') k.reihenfolge = d.reihenfolge;
-    for (const x of ['ki', 'chat', 'rangliste']) if (typeof d[x] === 'boolean') k[x] = d[x];
+    for (const x of ['ki', 'chat', 'rangliste', 'gruppen']) if (typeof d[x] === 'boolean') k[x] = d[x];
     if (d.name !== undefined || d.jahr !== undefined) {
       const name = String(d.name ?? k.name).trim().slice(0, 40), jahr = jahrOk(d.jahr ?? k.jahr); if (!name) throw new Fehler('Bitte einen Namen eingeben.');
       if (db.klassen.some(x => x !== k && norm(x.name) === norm(name) && x.jahr === jahr)) throw new Fehler('Diese Klasse gibt es in dem Schuljahr schon.');
@@ -224,12 +237,13 @@ async function lehrer(req, res, weg, q) {
     const k = klasse(d.id), us = new Set(db.schueler.filter(u => u.klasse === k.id).map(u => u.id));
     if (!t.admin && k.lehrer !== t.id) throw new Fehler('Nur die anlegende Lehrkraft oder ein Administrator kann die Klasse löschen.', 403);
     if (norm(d.name) !== norm(k.name)) throw new Fehler('Der Klassenname stimmt nicht überein.');
-    db.klassen = db.klassen.filter(x => x !== k); db.schueler = db.schueler.filter(u => !us.has(u.id)); db.versuche = db.versuche.filter(v => !us.has(v.user)); db.chat = db.chat.filter(m => m.klasse !== k.id);
+    db.klassen = db.klassen.filter(x => x !== k); db.schueler = db.schueler.filter(u => !us.has(u.id)); for (const g of db.gruppen.filter(g => g.klasse === k.id)) G.loesche(g); db.versuche = db.versuche.filter(v => !us.has(v.user)); db.chat = db.chat.filter(m => m.klasse !== k.id);
     for (const [x, s] of Object.entries(db.sitzungen)) if (us.has(s.s)) delete db.sitzungen[x];
   } else if (weg === 'schueler/passwort') {
     const u = kind(d.id), pw = code(8); Object.assign(u, hash(pw)); save(); return send(res, 200, { pw });
   } else if (weg === 'schueler/loeschen') {
-    const u = kind(d.id); db.schueler = db.schueler.filter(x => x !== u); db.versuche = db.versuche.filter(v => v.user !== u.id);
+    const u = kind(d.id); db.schueler = db.schueler.filter(x => x !== u); db.versuche = db.versuche.filter(v => v.user !== u.id); G.entferne(u.id);
+  } else if (weg === 'gruppe/loeschen') { const k = klasse(d.id), g = db.gruppen.find(x => x.id === d.gruppe && x.klasse === k.id); if (g) G.loesche(g);
   } else if (weg === 'chat/neu') { chatNeu(klasse(d.id), t.id, t.name, d.text, true);
   } else if (weg === 'chat/loeschen') { const k = klasse(d.id); db.chat = db.chat.filter(m => !(m.klasse === k.id && (d.alle || m.id === d.nachricht)));
   } else if (weg === 'lehrer/neu') {
