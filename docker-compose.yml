@@ -18,8 +18,19 @@ services:
       KI_PARALLEL: ${KI_PARALLEL:-2}
       KI_TIMEOUT: ${KI_TIMEOUT:-40}
       KI_EXTRA: ${KI_EXTRA:-}
+      # Zentrale Anmeldung über LLDAP (Stack "login" auf demselben Server).
+      # Abschalten: LLDAP_URL=aus und die networks-Zeilen auskommentieren.
+      LLDAP_URL: ${LLDAP_URL:-http://lldap:17170}
+      LLDAP_GROUP: ${LLDAP_GROUP:-lehrer}
+      LLDAP_ADMIN_GROUP: ${LLDAP_ADMIN_GROUP:-}
+      REGISTRIERUNG: ${REGISTRIERUNG:-}   # leer = mit LLDAP aus; "an" = Registrierung mit Klassencode erlauben
     volumes:
       - support-simulator-data:/data
+    networks: [default, login]   # Netz des LLDAP-Stacks
+
+networks:
+  login:
+    external: true
 
 volumes:
   support-simulator-data:

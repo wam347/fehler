@@ -6,6 +6,12 @@ const L = require('./levels'), S = require('./spiel'), KI = require('./ki'), T =
 const PORT = process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const DB = path.join(DATA, 'db.json'), PUB = path.join(__dirname, 'public');
+// Zentrale Anmeldung über LLDAP (Repo wam347/login); leer oder "aus" = nur lokale Konten
+const LLDAP_URL = /^(aus|off|none)$/i.test(process.env.LLDAP_URL || '') ? '' : String(process.env.LLDAP_URL || '').replace(/\/+$/, '');
+const LLDAP_GROUP = String(process.env.LLDAP_GROUP || 'lehrer').trim();
+const LLDAP_ADMIN_GROUP = String(process.env.LLDAP_ADMIN_GROUP || '').trim();
+// Registrierung mit Klassencode: mit LLDAP standardmäßig aus (REGISTRIERUNG=an schaltet sie wieder ein)
+const REGISTER = process.env.REGISTRIERUNG ? /^(an|ja|on|true|1)$/i.test(process.env.REGISTRIERUNG) : !LLDAP_URL;
 
 // ---------- Daten ----------
 fs.mkdirSync(DATA, { recursive: true });
@@ -55,6 +61,66 @@ function login(liste, konto, pw) {
   if (!u || !pwOk(pw || '', u)) { if (fehl.size > 5000) fehl.clear(); fehl.set(konto, { n: f && f.bis > Date.now() ? f.n + 1 : 1, bis: Date.now() + 60000 }); throw new Fehler('Benutzername oder Passwort ist falsch.', 401); }
   fehl.delete(konto); return u;
 }
+// ---------- LLDAP ----------
+// LLDAP prüft das Passwort und liefert Gruppen und Namen. Ergebnis: { ok, user, groups, name, first, last } | { ok: false, reason }
+async function lldapLogin(username, password) {
+  const post = (url, b, h = {}) => fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, h), body: JSON.stringify(b), signal: AbortSignal.timeout(5000) });
+  let r;
+  try { r = await post(`${LLDAP_URL}/auth/simple/login`, { username, password }); }
+  catch (e) { console.warn('LLDAP nicht erreichbar:', e.message); return { ok: false, reason: 'offline' }; }
+  if (r.status >= 500) return { ok: false, reason: 'offline' };
+  if (!r.ok) return { ok: false, reason: 'denied' };
+  try {
+    const { token } = await r.json();
+    const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+    let u = null;
+    try {
+      const g = await post(`${LLDAP_URL}/api/graphql`, { query: 'query($id:String!){user(userId:$id){displayName firstName lastName}}', variables: { id: claims.user } }, { Authorization: `Bearer ${token}` });
+      u = ((await g.json()).data || {}).user || null;
+    } catch { /* Name darf fehlen */ }
+    const name = String((u && (u.displayName || [u.firstName, u.lastName].filter(Boolean).join(' '))) || claims.user).trim();
+    const parts = name.split(/\s+/);
+    const first = gross(nurBuchstaben((u && u.firstName) || parts[0] || claims.user, 30)) || 'Schüler';
+    const lastFull = String((u && u.lastName) || (parts.length > 1 ? parts[parts.length - 1] : '')).trim();
+    const last = (nurBuchstaben(lastFull, 1) || nurBuchstaben(String(claims.user).split('.')[1] || '', 1) || '?').toUpperCase();
+    return { ok: true, user: String(claims.user).toLowerCase(), groups: Array.isArray(claims.groups) ? claims.groups : [], name: name.slice(0, 60), first, last };
+  } catch (e) { console.warn('LLDAP-Antwort unlesbar:', e.message); return { ok: false, reason: 'offline' }; }
+}
+const unbrauchbar = () => hash(crypto.randomBytes(24).toString('hex')); // LLDAP-Konten haben kein lokales Passwort
+const knapp = x => norm(x).replace(/\s+/g, '');
+// Klasse zu den LLDAP-Gruppen (Gruppe „fisi11“ → Klasse „FISI11“); bei mehreren Schuljahren die neueste
+const klasseFuer = gruppen => { const w = new Set(gruppen.map(knapp)); return db.klassen.filter(k => w.has(knapp(k.name))).sort((a, b) => String(b.jahr).localeCompare(String(a.jahr)))[0] || null; };
+const ldapAus = () => new Fehler('Die zentrale Anmeldung (LLDAP) ist gerade nicht erreichbar. Bitte später erneut versuchen.', 503);
+// wie login(), aber zuerst über LLDAP; art = 'schueler' | 'lehrer'
+async function anmeldenMitLdap(art, konto, pw) {
+  const liste = art === 'lehrer' ? db.lehrer : db.schueler;
+  const f = fehl.get(konto);
+  if (f && f.n >= 10 && f.bis > Date.now()) throw new Fehler('Zu viele Versuche. Bitte eine Minute warten.', 429);
+  let u = liste.find(x => norm(x.login) === konto);
+  if (!LLDAP_URL || (art === 'lehrer' && konto === 'admin')) return login(liste, konto, pw);
+  const l = await lldapLogin(konto, String(pw || ''));
+  if (!l.ok) {
+    if (u && u.ldap) { if (l.reason === 'offline') throw ldapAus(); return login([], konto, pw); } // zählt als Fehlversuch
+    return login(liste, konto, pw); // lokales Konto (noch nicht in LLDAP)
+  }
+  fehl.delete(konto);
+  if (art === 'lehrer') {
+    if (!l.groups.includes(LLDAP_GROUP)) throw new Fehler(`Ihr Konto ist nicht in der Gruppe „${LLDAP_GROUP}“.`, 403);
+    const ad = LLDAP_ADMIN_GROUP ? l.groups.includes(LLDAP_ADMIN_GROUP) : null;
+    if (!u) { u = Object.assign({ id: id(), name: l.name, login: l.user, admin: !!ad, muss: false, ldap: true }, unbrauchbar()); db.lehrer.push(u); }
+    else { Object.assign(u, unbrauchbar(), { ldap: true, muss: false }); if (ad !== null) u.admin = ad; }
+  } else {
+    const k = klasseFuer(l.groups);
+    if (!k) {
+      if (u && !u.ldap) return login(liste, konto, pw);
+      throw new Fehler(l.groups.includes(LLDAP_GROUP) ? 'Lehrkräfte melden sich im Lehrerbereich (/admin) an.' : 'Ihr Konto gehört zu keiner Klasse in diesem Spiel. Bitte die Lehrkraft fragen.', 403);
+    }
+    if (!u) { u = Object.assign({ id: id(), klasse: k.id, first: l.first, last: l.last, login: l.user, seit: Date.now(), ldap: true }, unbrauchbar()); db.schueler.push(u); }
+    else { if (u.klasse !== k.id) G.entferne(u.id); Object.assign(u, unbrauchbar(), { ldap: true, klasse: k.id }); }
+  }
+  save(); return u;
+}
+
 const pwPruefen = pw => { if (String(pw || '').length < 6) throw new Fehler('Das Passwort braucht mindestens 6 Zeichen.'); };
 
 // ---------- Schüler ----------
@@ -132,7 +198,9 @@ const G = require('./gruppen')({ db, save, id, Fehler, anzeige, beste, offen, ak
 async function schueler(req, res, weg, q) {
   const P = req.method === 'POST', lang = req.lang;
   const send = (res, st, o, h) => sendTx(res, st, o, h, lang);
+  if (weg === 'info') return send(res, 200, { registrieren: REGISTER });
   if (P && weg === 'registrieren') {
+    if (!REGISTER) throw new Fehler('Bitte melden Sie sich mit Ihrem Schul-Benutzernamen an.', 403);
     const d = await body(req), first = gross(nurBuchstaben(String(d.first || '').trim(), 30)), last = gross(nurBuchstaben(String(d.last || '').trim().toLowerCase(), 3));
     const k = db.klassen.find(x => x.code === String(d.code || '').trim().toUpperCase());
     if (!k) throw new Fehler('Diesen Klassencode gibt es nicht.');
@@ -143,7 +211,7 @@ async function schueler(req, res, weg, q) {
     const u = Object.assign({ id: id(), klasse: k.id, first, last, login: name, seit: Date.now() }, hash(d.pw));
     db.schueler.push(u); save(); return send(res, 200, { login: u.login }, sitzung('sim_s', { s: u.id }));
   }
-  if (P && weg === 'anmelden') { const d = await body(req); const u = login(db.schueler, norm(d.login), d.pw); return send(res, 200, { login: u.login }, sitzung('sim_s', { s: u.id })); }
+  if (P && weg === 'anmelden') { const d = await body(req); const u = await anmeldenMitLdap('schueler', norm(d.login), d.pw); return send(res, 200, { login: u.login }, sitzung('sim_s', { s: u.id })); }
   if (P && weg === 'abmelden') return abmelden(req, res, 'sim_s');
   const si = wer(req, 'sim_s'), u = si && db.schueler.find(x => x.id === si.s);
   if (!u || !klasseVon(u)) throw new Fehler('Bitte anmelden.', 401);
@@ -181,30 +249,31 @@ const lehrerIds = (l, besitzer) => [...new Set((Array.isArray(l) ? l : []).filte
 const jahrOk = j => { j = String(j || '').trim(); if (!/^\d{4}\/\d{4}$/.test(j)) throw new Fehler('Bitte das Schuljahr so eingeben: 2026/2027'); return j; };
 async function lehrer(req, res, weg, q) {
   const P = req.method === 'POST';
-  if (P && weg === 'anmelden') { const d = await body(req); const t = login(db.lehrer, norm(d.login), d.pw); return send(res, 200, { ok: true }, sitzung('sim_l', { l: t.id })); }
+  if (P && weg === 'anmelden') { const d = await body(req); const t = await anmeldenMitLdap('lehrer', norm(d.login), d.pw); return send(res, 200, { ok: true }, sitzung('sim_l', { l: t.id })); }
   if (P && weg === 'abmelden') return abmelden(req, res, 'sim_l');
   const si = wer(req, 'sim_l'), t = si && db.lehrer.find(x => x.id === si.l);
   if (!t) throw new Fehler('Bitte anmelden.', 401);
   if (P && weg === 'passwort') {
+    if (t.ldap) throw new Fehler('Ihr Passwort wird zentral verwaltet. Bitte in LLDAP ändern.');
     const d = await body(req); if (!pwOk(d.alt || '', t)) throw new Fehler('Das alte Passwort ist falsch.'); pwPruefen(d.neu);
     if (String(d.neu) === String(d.alt)) throw new Fehler('Bitte ein anderes Passwort wählen.');
     Object.assign(t, hash(d.neu), { muss: false }); save(); return send(res, 200, { ok: true });
   }
-  if (t.muss) throw new Fehler('PASSWORT_AENDERN', 403);
+  if (t.muss && !t.ldap) throw new Fehler('PASSWORT_AENDERN', 403);
   const klasse = x => { const k = meine(t).find(y => y.id === x); if (!k) throw new Fehler('Klasse nicht gefunden.', 404); return k; };
   const kind = x => { const u = db.schueler.find(y => y.id === x); if (!u) throw new Fehler('Schüler nicht gefunden.', 404); klasse(u.klasse); return u; };
   const admin = () => { if (!t.admin) throw new Fehler('Nur für Administratoren.', 403); };
 
-  if (weg === 'start') return send(res, 200, { id: t.id, name: t.name, admin: t.admin, jahr: schuljahr(), ki: KI.info(), level: L.LEVEL.map(l => ({ id: l.id, titel: l.titel })),
+  if (weg === 'start') return send(res, 200, { id: t.id, name: t.name, admin: t.admin, ldap: !!t.ldap, jahr: schuljahr(), ki: KI.info(), level: L.LEVEL.map(l => ({ id: l.id, titel: l.titel })),
     klassen: meine(t).map(k => ({ id: k.id, name: k.name, jahr: k.jahr, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, lehrerIds: k.lehrerIds, besitzer: k.lehrer, code: k.code, themen: k.themen, reihenfolge: k.reihenfolge, ki: k.ki, anzahl: db.schueler.filter(u => u.klasse === k.id).length, lehrer: (db.lehrer.find(x => x.id === k.lehrer) || {}).name })),
-    lehrer: db.lehrer.map(x => ({ id: x.id, name: x.name, login: t.admin ? x.login : undefined, admin: x.admin })) });
+    lehrer: db.lehrer.map(x => ({ id: x.id, name: x.name, login: t.admin ? x.login : undefined, admin: x.admin, ldap: !!x.ldap })) });
   if (weg === 'klasse' && !P) {
     const k = klasse(q.get('id')), us = db.schueler.filter(u => u.klasse === k.id).sort((a, b) => a.first.localeCompare(b.first, 'de') || a.last.localeCompare(b.last, 'de'));
-    return send(res, 200, { id: k.id, name: `${k.name} ${k.jahr}`, faelle: L.FOLGE.map(x => ({ id: x, titel: L.titelVon(x) })), schueler: us.map(u => ({ id: u.id, name: anzeige(u), login: u.login, beste: beste(u.id) })) });
+    return send(res, 200, { id: k.id, name: `${k.name} ${k.jahr}`, faelle: L.FOLGE.map(x => ({ id: x, titel: L.titelVon(x) })), schueler: us.map(u => ({ id: u.id, name: anzeige(u), login: u.login, ldap: !!u.ldap, beste: beste(u.id) })) });
   }
   if (weg === 'schueler') {
     const u = kind(q.get('id'));
-    return send(res, 200, { id: u.id, name: anzeige(u), versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ wettkampf: !!v.gruppe, ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: `${v.fall} ${L.titelVon(v.fall)}`, ...S.zeige(v, L.fall(v.basis)) })) });
+    return send(res, 200, { id: u.id, name: anzeige(u), ldap: !!u.ldap, versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ wettkampf: !!v.gruppe, ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: `${v.fall} ${L.titelVon(v.fall)}`, ...S.zeige(v, L.fall(v.basis)) })) });
   }
   if (weg === 'gruppen' && !P) { const k = klasse(q.get('id')); return send(res, 200, { name: `${k.name} ${k.jahr}`, gruppen: G.fuerLehrer(k) }); }
   if (weg === 'chat' && !P) { const k = klasse(q.get('id')); return send(res, 200, { name: `${k.name} ${k.jahr}`, nachrichten: chatVon(k, 0) }); }
@@ -242,7 +311,8 @@ async function lehrer(req, res, weg, q) {
     db.klassen = db.klassen.filter(x => x !== k); db.schueler = db.schueler.filter(u => !us.has(u.id)); for (const g of db.gruppen.filter(g => g.klasse === k.id)) G.loesche(g); db.versuche = db.versuche.filter(v => !us.has(v.user)); db.chat = db.chat.filter(m => m.klasse !== k.id);
     for (const [x, s] of Object.entries(db.sitzungen)) if (us.has(s.s)) delete db.sitzungen[x];
   } else if (weg === 'schueler/passwort') {
-    const u = kind(d.id), pw = code(8); Object.assign(u, hash(pw)); save(); return send(res, 200, { pw });
+    const u = kind(d.id); if (u.ldap) throw new Fehler('Dieses Konto wird über LLDAP verwaltet. Das Passwort dort zurücksetzen.');
+    const pw = code(8); Object.assign(u, hash(pw)); save(); return send(res, 200, { pw });
   } else if (weg === 'schueler/loeschen') {
     const u = kind(d.id); db.schueler = db.schueler.filter(x => x !== u); db.versuche = db.versuche.filter(v => v.user !== u.id); G.entferne(u.id);
   } else if (weg === 'gruppe/loeschen') { const k = klasse(d.id), g = db.gruppen.find(x => x.id === d.gruppe && x.klasse === k.id); if (g) G.loesche(g);
@@ -255,7 +325,7 @@ async function lehrer(req, res, weg, q) {
   } else if (weg === 'lehrer/passwort' || weg === 'lehrer/admin') {
     admin(); const x = db.lehrer.find(y => y.id === d.id); if (!x) throw new Fehler('Lehrkraft nicht gefunden.', 404);
     if (x.id === t.id) throw new Fehler('Das geht nicht beim eigenen Konto.');
-    if (weg === 'lehrer/admin') x.admin = !x.admin; else { const pw = code(8); Object.assign(x, hash(pw), { muss: true }); save(); return send(res, 200, { pw }); }
+    if (weg === 'lehrer/admin') x.admin = !x.admin; else { if (x.ldap) throw new Fehler('Dieses Konto wird über LLDAP verwaltet. Das Passwort dort zurücksetzen.'); const pw = code(8); Object.assign(x, hash(pw), { muss: true }); save(); return send(res, 200, { pw }); }
   } else if (weg === 'lehrer/loeschen') {
     admin(); if (d.id === t.id) throw new Fehler('Das eigene Konto kann nicht gelöscht werden.');
     for (const k of db.klassen) { if (k.lehrer === d.id) k.lehrer = t.id; k.lehrerIds = k.lehrerIds.filter(x => x !== d.id && x !== k.lehrer); } db.lehrer = db.lehrer.filter(x => x.id !== d.id);

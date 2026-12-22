@@ -18,6 +18,12 @@ services:
       KI_PARALLEL: ${KI_PARALLEL:-2}
       KI_TIMEOUT: ${KI_TIMEOUT:-60}
       KI_EXTRA: '{"reasoning_effort":"none"}'   # langes "Nachdenken" abschalten
+      # Anmeldung über LLDAP: dieser Stack läuft meist auf einem anderen Server als LLDAP.
+      # Dann LLDAP_URL=http://10.1.13.220:17170 setzen (Port 17170 dort nur für diesen Server freigeben). Leer = aus.
+      LLDAP_URL: ${LLDAP_URL:-}
+      LLDAP_GROUP: ${LLDAP_GROUP:-lehrer}
+      LLDAP_ADMIN_GROUP: ${LLDAP_ADMIN_GROUP:-}
+      REGISTRIERUNG: ${REGISTRIERUNG:-}
     volumes:
       - support-simulator-data:/data
 

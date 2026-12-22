@@ -1,5 +1,5 @@
 'use strict';
-const app = $('#app'); let K = null, V = null, wahl = [], G = null, lauf = 0, laut = false, zeigKarten = true, entwurf = {};
+const app = $('#app'); let REG = true, K = null, V = null, wahl = [], G = null, lauf = 0, laut = false, zeigKarten = true, entwurf = {};
 try { laut = localStorage.laut === '1'; zeigKarten = localStorage.karten !== '0'; } catch {}
 const merk = (k, w) => { try { localStorage[k] = w; } catch {} };
 const ab = f => async (...a) => { try { await f(...a); } catch (e) { if (e.status === 401 && K) { K = V = null; verlasse(); anmeldung(); } toast(e.message); } };
@@ -16,13 +16,14 @@ function sprachwahl() {
 // ---------- Anmeldung ----------
 function anmeldung(neu) {
   verlasse();
+  if (!REG) neu = false; // Anmeldung nur über die zentrale Benutzerverwaltung
   zuletzt = () => anmeldung(neu);
   const feld = (n, l, o = {}) => h('label', null, l, h('input', Object.assign({ name: n, required: true, autocomplete: 'off' }, o)));
   const vorschau = h('p.klein'), zeig = () => { const f = form.elements, v = f.first.value.trim(), l = f.last.value.trim(); const gr = x => x.charAt(0).toUpperCase() + x.slice(1); vorschau.replaceChildren(v && l ? knoten(`Ihr Benutzername wird: ${gr(v)}.${gr(l.toLowerCase())}`) : ''); };
   const form = h('form.karte', { onsubmit: ab(async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const r = await api(neu ? 'api/registrieren' : 'api/anmelden', d); await start(); if (neu) willkommen(r.login); }) },
-    h('div.tabs', null, h('button', { type: 'button', class: neu ? '' : 'an', onclick: () => anmeldung(false) }, 'Anmelden'), h('button', { type: 'button', class: neu ? 'an' : '', onclick: () => anmeldung(true) }, 'Neu registrieren')),
+    REG && h('div.tabs', null, h('button', { type: 'button', class: neu ? '' : 'an', onclick: () => anmeldung(false) }, 'Anmelden'), h('button', { type: 'button', class: neu ? 'an' : '', onclick: () => anmeldung(true) }, 'Neu registrieren')),
     neu ? [feld('code', 'Klassencode (von der Lehrkraft)', { maxlength: 6, class: 'code', autocapitalize: 'characters' }), feld('first', 'Vorname', { maxlength: 30, oninput: () => zeig() }), feld('last', 'Erster Buchstabe des Nachnamens', { maxlength: 3, class: 'kurz', oninput: () => zeig() }), vorschau, feld('pw', 'Passwort (mindestens 6 Zeichen)', { type: 'password', autocomplete: 'new-password' })]
-      : [feld('login', 'Benutzername (zum Beispiel Max.M)', { autocomplete: 'username', autocapitalize: 'none' }), feld('pw', 'Passwort', { type: 'password', autocomplete: 'current-password' })],
+      : [feld('login', REG ? 'Benutzername (zum Beispiel Max.M)' : 'Benutzername', { autocomplete: 'username', autocapitalize: 'none' }), feld('pw', 'Passwort', { type: 'password', autocomplete: 'current-password' })],
     h('button.haupt', null, neu ? 'Registrieren' : 'Anmelden'));
   app.replaceChildren(h('main.login', null, h('section', null, h('img', { src: 'icon.svg', alt: '', width: '72' }), h('h1', null, 'Ticket offen'), h('p', null, 'Das Telefon klingelt. Ein Kunde hat ein Problem mit seinem PC. Finden Sie heraus, was los ist, und bleiben Sie dabei freundlich.'), h('p', null, sprachwahl()), h('div.leiste', null, h('button.leise', { onclick: anleitung }, 'Anleitung'), h('button.leise', { onclick: () => lexikon() }, 'Lexikon'), h('a.leise', { href: 'admin' }, 'Zum Lehrerbereich'))), form));
 }
@@ -180,4 +181,5 @@ function auswertung() {
   scrollTo(0, 0);
 }
 document.documentElement.lang = modus === 'en' ? 'en' : 'de';
-start().catch(e => { anmeldung(); if (e.status !== 401) toast(e.message); });
+api('api/info').then(i => { REG = i.registrieren !== false; }).catch(() => {})
+  .finally(() => start().catch(e => { anmeldung(); if (e.status !== 401) toast(e.message); }));

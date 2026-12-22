@@ -36,6 +36,17 @@ Ab 60 Punkten gilt ein Fall als gelöst.
 - **Lehrerbereich:** Klassen mit Schuljahr, mehrere gleichberechtigte Lehrkräfte je Klasse, Themen freigeben, feste Reihenfolge, Auswertung, CSV, Chat mitlesen und löschen
 - Als App auf dem Startbildschirm von iPhone und iPad nutzbar
 
+## Anmeldung über LLDAP
+Lehrkräfte und Schüler melden sich mit ihrem Konto aus der zentralen Benutzerverwaltung an (Repo `wam347/login`). Mit `docker-compose.yml` muss der Stack `login` auf demselben Server laufen (Docker-Netz `login`).
+- **Lehrkräfte** (LLDAP-Gruppe `lehrer`) melden sich im Lehrerbereich an. Beim ersten Mal wird das Konto angelegt, ein lokales Konto mit gleichem Benutzernamen wird übernommen. Optional `LLDAP_ADMIN_GROUP` setzen, dann werden diese Lehrkräfte Administratoren.
+- **Schüler** sind in LLDAP in einer Gruppe, die wie die Klasse heißt (Gruppe `fisi11` → Klasse `FISI11`; Groß-/Kleinschreibung und Leerzeichen egal). Sie melden sich einfach an, ohne Klassencode. Gibt es die Klasse in mehreren Schuljahren, kommt der Schüler in die neueste. Die Klasse muss im Spiel angelegt sein.
+- Vor- und Nachname kommen aus LLDAP (angezeigt wird „Vorname N.“), deshalb dort eintragen.
+- Passwörter dieser Konten werden nur in LLDAP geändert; im Lehrerbereich steht bei ihnen „LLDAP“.
+- `admin` bleibt immer lokal (Notfallzugang). Vorhandene lokale Konten funktionieren weiter.
+- Mit LLDAP ist die **Registrierung mit Klassencode ausgeblendet**; `REGISTRIERUNG=an` schaltet sie wieder ein.
+- Ohne LLDAP: `LLDAP_URL=aus` setzen und in `docker-compose.yml` die `networks`-Zeilen auskommentieren.
+- `docker-compose.ki.yml` läuft meist auf einem anderen Server: dort `LLDAP_URL=http://10.1.13.220:17170` setzen (leer = aus) und den Port 17170 in der Firewall nur für diesen Server freigeben.
+
 ## 1. In Portainer starten (ohne KI)
 
 1. Portainer: **Stacks → Add stack → Repository**, Name `support-simulator`
