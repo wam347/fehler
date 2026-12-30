@@ -124,20 +124,22 @@ async function anmeldenMitLdap(art, konto, pw) {
 const pwPruefen = pw => { if (String(pw || '').length < 6) throw new Fehler('Das Passwort braucht mindestens 6 Zeichen.'); };
 
 // ---------- Schüler ----------
-const klasseVon = u => db.klassen.find(k => k.id === u.klasse);
+// Vorschau aus Heft: Lehrkräfte spielen ohne Schülerkonto. Die Klasse gibt es nur hier, Versuche werden nach einem Tag gelöscht.
+const VORSCHAU = { id: 'vorschau', name: 'Vorschau für Lehrkräfte', jahr: '', themen: L.LEVEL.map(l => l.id), reihenfolge: false, chat: false, rangliste: false, gruppen: false, ki: false };
+const klasseVon = u => u.vorschau ? VORSCHAU : db.klassen.find(k => k.id === u.klasse);
 const fertige = uid => db.versuche.filter(v => v.user === uid && v.schritt === 7);
 function beste(uid) { const b = {}; for (const v of fertige(uid).sort((a, c) => a.ende - c.ende)) { const x = b[v.fall] || (b[v.fall] = { erste: v.summe, n: 0, summe: -1 }); x.n++; if (v.summe > x.summe) Object.assign(x, { summe: v.summe, sterne: v.sterne }); } return b; }
-function offen(k, b, fallId) {
+function offen(k, b, fallId, u) {
   if (!k.themen.includes(L.levelVon(fallId))) return false;
-  if (!k.reihenfolge) return true;
+  if (!k.reihenfolge || HEFT.imBlatt(u, fallId)) return true;
   const folge = L.FOLGE.filter(x => k.themen.includes(L.levelVon(x))), i = folge.indexOf(fallId);
   return folge.slice(0, i).every(x => b[x] && b[x].summe >= S.GRENZE);
 }
 function karte(u, blatt) {
   const k = klasseVon(u), b = beste(u.id), laufend = {};
   for (const v of db.versuche) if (v.user === u.id && v.schritt < 7 && !v.gruppe) laufend[v.fall] = v.id;
-  const fall = (x, s) => ({ id: x.id, titel: x.titel, kunde: s ? x.text : [x.kunde.n, x.kunde.f], offen: offen(k, b, x.id), beste: b[x.id] || null, laufend: laufend[x.id] || null });
-  return { id: u.id, name: u.first, login: u.login, klasse: `${k.name} ${k.jahr}`, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, gruppe: k.gruppen && (G.meine(u.id) || {}).id || null, ki: k.ki && KI.bereit(), reihenfolge: k.reihenfolge, heft: HEFT.zeige(u, blatt),
+  const fall = (x, s) => ({ id: x.id, titel: x.titel, kunde: s ? x.text : [x.kunde.n, x.kunde.f], offen: offen(k, b, x.id, u), beste: b[x.id] || null, laufend: laufend[x.id] || null });
+  return { id: u.id, name: u.first, login: u.login, klasse: `${k.name} ${k.jahr}`.trim(), vorschau: !!u.vorschau, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, gruppe: k.gruppen && (G.meine(u.id) || {}).id || null, ki: k.ki && KI.bereit(), reihenfolge: k.reihenfolge, heft: HEFT.zeige(u, blatt),
     level: L.LEVEL.map(l => Object.assign({}, l, { frei: k.themen.includes(l.id), faelle: l.id === '7900' ? L.SPEZIAL.map(s => fall(s, true)) : L.ALLE.filter(f => L.levelVon(f.id) === l.id).map(f => fall(f)) })) };
 }
 const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -229,13 +231,17 @@ async function schueler(req, res, weg, q) {
     if (!H.an) throw new Fehler('Das Spiel ist noch nicht mit dem Lernportfolio verbunden. Bitte fragen Sie Ihre Lehrkraft.', 503);
     const d = await body(req), p = H.pruefe(d.heftToken); if (!p) throw heftAlt();
     if (!H.faelleVon(H.umfang(d)).length) throw new Fehler('Zu diesem Link gibt es keinen Fall. Bitte fragen Sie Ihre Lehrkraft.');
-    if (p.role !== 'student' || !p.copy) return send(res, 200, { lehrkraft: true });
+    if (p.role === 'teacher') {
+      db.versuche = db.versuche.filter(v => !(String(v.user).startsWith('v-') && v.beginn < Date.now() - 864e5));
+      return send(res, 200, { ok: true, lehrkraft: true }, sitzung('sim_s', { v: { id: 'v-' + p.sub, first: String(p.name || 'Lehrkraft').slice(0, 30), umfang: H.umfang(d) } }, HEFT_SEK));
+    }
+    if (p.role !== 'student' || !p.copy) throw heftAlt();
     delete db.sitzungen[cookies(req).sim_s]; save(); // nie die Anmeldung eines anderen Schülers an diesem PC übernehmen: Das Token entscheidet
     const u = HEFT.verbunden(p.sub); if (!u || !klasseVon(u)) return send(res, 200, { verbinden: true }, { 'Set-Cookie': 'sim_s=; Path=/; Max-Age=0' });
     return send(res, 200, { ok: true }, await heftSitzung(u, d, p));
   }
   if (P && weg === 'abmelden') return abmelden(req, res, 'sim_s');
-  const si = wer(req, 'sim_s'), u = si && db.schueler.find(x => x.id === si.s);
+  const si = wer(req, 'sim_s'), u = si && (si.v ? { id: si.v.id, klasse: VORSCHAU.id, first: si.v.first, last: '', login: si.v.first, vorschau: si.v.umfang } : db.schueler.find(x => x.id === si.s));
   if (!u || !klasseVon(u)) throw new Fehler('Bitte anmelden.', 401);
   if (weg === 'karte') return send(res, 200, karte(u, si.heft));
   if (weg === 'rangliste') { if (!klasseVon(u).rangliste) throw new Fehler('Nicht gefunden.', 404); return send(res, 200, { ich: u.id, liste: rangliste(klasseVon(u)) }); }
@@ -247,7 +253,7 @@ async function schueler(req, res, weg, q) {
   if (weg === 'gruppen' || weg.startsWith('gruppe/')) { const k = klasseVon(u); return send(res, 200, await G.anfrage(u, k, weg, P, P ? await body(req) : {}, q, lang, !!(k.ki && KI.bereit()))); }
   if (P && weg === 'start') {
     const { fall } = await body(req); if (!L.FOLGE.includes(fall)) throw new Fehler('Diesen Fall gibt es nicht.', 404);
-    if (!offen(klasseVon(u), beste(u.id), fall)) throw new Fehler('Dieser Fall ist noch nicht freigeschaltet.', 403);
+    if (!offen(klasseVon(u), beste(u.id), fall, u)) throw new Fehler('Dieser Fall ist noch nicht freigeschaltet.', 403);
     const gr = G.meine(u.id); if (gr && gr.status === 'spiel' && gr.art === 'duell' && gr.fall === fall) throw new Fehler('Diesen Fall spielen Sie gerade im Wettkampf.', 409);
     db.versuche = db.versuche.filter(v => !(v.user === u.id && v.fall === fall && v.schritt < 7 && !v.gruppe)); // offener Versuch wird ersetzt
     const v = S.neu(fall, crypto.randomBytes(6).toString('hex'), id()); v.user = u.id; v.ki = klasseVon(u).ki && KI.bereit();

@@ -7,15 +7,17 @@ const ab = f => async (...a) => { try { await f(...a); } catch (e) { if (e.statu
 // ---------- Lernportfolio (Heft) ----------
 // Aus Heft geöffnet? Token und Angaben zum Blatt merken und aus der Adresszeile nehmen, damit sie nicht weitergegeben werden.
 // HEFT bleibt nur gesetzt, bis das Konto verbunden ist.
-let HEFT = null, heftZeit = 0; const IM_RAHMEN = window.parent !== window;
+let HEFT = null, heftZeit = 0, heftSprung = false; const IM_RAHMEN = window.parent !== window;
 { const q = new URLSearchParams(location.search); if (q.get('heft_token')) { HEFT = { heftToken: q.get('heft_token'), level: q.get('level') || '', fall: q.get('fall') || '', anzahl: q.get('anzahl') || '' }; try { history.replaceState(null, '', location.pathname); } catch {} } }
 async function heftStart() {
   if (!HEFT) return;
-  try { const r = await api('api/heft', HEFT); if (!r.verbinden) HEFT = null; if (r.lehrkraft) dialog('Lernportfolio', h('p', null, 'Vorschau für Lehrkräfte: Es werden nur Punkte von Schülerinnen und Schülern übertragen.')); }
+  try { const r = await api('api/heft', HEFT); if (!r.verbinden) { HEFT = null; heftSprung = true; } if (r.lehrkraft) toast('Vorschau für Lehrkräfte: Es werden nur Punkte von Schülerinnen und Schülern übertragen.', true); }
   catch (e) { HEFT = null; dialog('Lernportfolio', h('p', null, e.message)); }
 }
 // Neuer Stand vom Server. Wurde etwas übertragen, zeigt Heft es sofort an.
 function heftNeu(x) { K.heft = x; if (x && x.zeit !== heftZeit) { heftZeit = x.zeit; if (IM_RAHMEN) window.parent.postMessage({ type: 'heft-result' }, '*'); } }
+// Nächster ungelöster Fall des Blatts, ein angefangener zuerst
+const heftFall = ausser => { const l = K.heft ? K.level.flatMap(x => x.faelle).filter(f => K.heft.offen.includes(f.id) && f.id !== ausser) : []; return l.find(f => f.laufend) || l[0]; };
 const heftStand = () => K.heft && h('p', null, h('b', null, `📓 ${zahl(K.heft.punkte)} von ${K.heft.max} Punkten im Lernportfolio`), K.heft.fehler && h('span.heftfehler', null, 'Die Übertragung hat nicht geklappt. Das Spiel versucht es weiter.'));
 const zahl = x => String(x).replace('.', ',');
 // Rückfrage im eigenen Fenster: Browser sperren confirm() in eingebetteten Seiten
@@ -37,7 +39,7 @@ function anmeldung(neu) {
   zuletzt = () => anmeldung(neu);
   const feld = (n, l, o = {}) => h('label', null, l, h('input', Object.assign({ name: n, required: true, autocomplete: 'off' }, o)));
   const vorschau = h('p.klein'), zeig = () => { const f = form.elements, v = f.first.value.trim(), l = f.last.value.trim(); const gr = x => x.charAt(0).toUpperCase() + x.slice(1); vorschau.replaceChildren(v && l ? knoten(`Ihr Benutzername wird: ${gr(v)}.${gr(l.toLowerCase())}`) : ''); };
-  const form = h('form.karte', { onsubmit: ab(async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const r = await api(neu ? 'api/registrieren' : 'api/anmelden', Object.assign(d, HEFT)); HEFT = null; await start(); if (neu) willkommen(r.login); }) },
+  const form = h('form.karte', { onsubmit: ab(async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const r = await api(neu ? 'api/registrieren' : 'api/anmelden', Object.assign(d, HEFT)); heftSprung = !!HEFT; HEFT = null; await start(); if (neu) willkommen(r.login); }) },
     HEFT && h('p.hinweis', null, 'Melden Sie sich einmal an. Danach ist Ihr Konto mit dem Lernportfolio verbunden und Ihre Punkte werden übertragen.'),
     REG && h('div.tabs', null, h('button', { type: 'button', class: neu ? '' : 'an', onclick: () => anmeldung(false) }, 'Anmelden'), h('button', { type: 'button', class: neu ? 'an' : '', onclick: () => anmeldung(true) }, 'Neu registrieren')),
     neu ? [feld('code', 'Klassencode (von der Lehrkraft)', { maxlength: 6, class: 'code', autocapitalize: 'characters' }), feld('first', 'Vorname', { maxlength: 30, oninput: () => zeig() }), feld('last', 'Erster Buchstabe des Nachnamens', { maxlength: 3, class: 'kurz', oninput: () => zeig() }), vorschau, feld('pw', 'Passwort (mindestens 6 Zeichen)', { type: 'password', autocomplete: 'new-password' })]
@@ -106,7 +108,12 @@ async function chatPruefen() { if (!K || !K.chat || document.hidden) return; try
 setInterval(chatPruefen, 20000);
 
 // ---------- Übersicht ----------
-async function start() { verlasse(); K = await api('api/karte'); V = null; heftNeu(K.heft); uebersicht(); chatPruefen(); if (K.gruppen) offeneGruppen(); }
+async function start() { verlasse(); K = await api('api/karte'); V = null; heftNeu(K.heft);
+  const sprung = heftSprung; heftSprung = false;
+  if (K.vorschau && !sprung && !IM_RAHMEN) { await api('api/abmelden', {}); K = null; return anmeldung(); } // Startseite direkt geöffnet
+  // Aus Heft geöffnet: gleich zum passenden Fall. Wer gerade in einer Arbeitsgruppe spielt, kommt zuerst zur Übersicht
+  if (sprung && !K.gruppe && heftFall()) return oeffne(heftFall());
+  uebersicht(); chatPruefen(); if (K.gruppen) offeneGruppen(); }
 const kopf = (...mitte) => h('header.kopf', null, h('a.marke', { href: '#', onclick: ab(async e => { e.preventDefault(); await start(); }) }, h('img', { src: 'icon.svg', alt: '', width: '30' }), 'Ticket offen'), h('div.mitte', null, ...mitte), h('nav', null, h('button.leise', { onclick: anleitung }, 'Anleitung'), h('button.leise', { onclick: () => lexikon(V ? V.fall.slice(0, 4) : '') }, 'Lexikon'), K.rangliste && h('button.leise', { onclick: ab(rangliste) }, 'Rangliste'), K.chat && h('button.leise.chatknopf', { onclick: ab(chat) }, 'Chat'), sprachwahl(), h('button.leise', { onclick: ab(async () => { await api('api/abmelden', {}); K = V = null; anmeldung(); }) }, 'Abmelden')));
 function uebersicht() {
   const alle = K.level.filter(l => l.frei).flatMap(l => l.faelle), fertig = alle.filter(f => f.beste && f.beste.summe >= 60), suche = l => l.find(f => f.laufend) || l.find(f => f.offen && !(f.beste && f.beste.summe >= 60));
@@ -117,7 +124,7 @@ function uebersicht() {
       naechster && h('button.haupt.gross', { onclick: ab(() => oeffne(naechster)) }, naechster.laufend ? 'Ticket fortsetzen' : 'Nächstes Ticket annehmen', h('small', null, naechster.titel))),
     K.heft && h('section.level.heft', null, h('div.levelkopf', null, h('h2', null, 'Zählt für Ihr Lernportfolio')), heftStand(),
       !K.heft.max ? h('p', null, 'Dieses Thema ist noch nicht freigegeben. Bitte fragen Sie Ihre Lehrkraft.') : K.heft.fertig ? h('p', null, 'Alles erledigt. Mit einem besseren Ergebnis steigen Ihre Punkte noch.') : K.heft.anzahl > 0 && h('p', null, `So viele gelöste Fälle reichen: ${K.heft.anzahl}. Die besten Ergebnisse zählen.`),
-      blatt && blatt.some(f => !f.offen) && h('p.klein', null, 'Gesperrte Fälle öffnen sich, wenn Sie die Fälle davor gelöst haben.'), blatt && h('div.tickets', null, blatt.map(ticket))),
+      blatt && h('div.tickets', null, blatt.map(ticket))),
     K.gruppen && h('section.gruppen'),
     K.level.map(l => h('section.level', { class: l.frei ? '' : 'zu' }, h('div.levelkopf', null, h('span.nr', null, l.id), h('h2', null, l.titel), h('p', null, l.frei ? l.text : ['🔒 ', 'Noch nicht freigegeben'])), l.frei &&
       h('div.tickets', null, l.faelle.map(ticket))))));
@@ -191,16 +198,17 @@ function sDoku() {
 // ---------- Auswertung ----------
 const NAMEN = { infos: 'Informationen gesammelt', komm: 'Kommunikation', theorie: 'Theorien', test: 'Tests und Ursache', plan: 'Aktionsplan', check: 'Prüfung und Vorbeugung', doku: 'Dokumentation' };
 function auswertung() {
+  const team_ = !!G && G.art === 'team', weiter = !G && heftFall(V.fall);
   const ki = h('div'); const holKi = ab(async () => { ki.replaceChildren(h('p.klein', null, 'Die KI liest das Gespräch ...')); try { await tu('feedback'); } catch (e) { ki.replaceChildren(h('button.zweit', { onclick: holKi }, 'KI-Rückmeldung zum Gespräch holen')); throw e; } zeigKi(); });
   const zeigKi = () => ki.replaceChildren(V.kiFeedback ? h('div.meldung', null, h('b', null, 'KI-Rückmeldung zum Gespräch'), h('p.um', null, V.kiFeedback), h('p.klein', null, 'Die KI kann sich irren. Sie hat keinen Einfluss auf die Punkte.')) : V.ki ? h('button.zweit', { onclick: holKi }, 'KI-Rückmeldung zum Gespräch holen') : '');
   zeigKi();
   app.replaceChildren(kopf(h('span.mono', null, V.fall), ' ', V.titel), h('main.seite.schmal', null,
-    h('div.ergebnis', null, h('div.bild', { html: gesicht(V.kunde, V.zuf) }), h('div', null, h('p.stimme', null, V.stimme), h('h1', null, `${V.summe} von 100 Punkten`), sterne(V.sterne), h('p', null, V.summe >= 60 ? 'Ticket gelöst.' : 'Ab 60 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.'), V.heft && heftStand())),
+    h('div.ergebnis', null, h('div.bild', { html: gesicht(V.kunde, V.zuf) }), h('div', null, h('p.stimme', null, V.stimme), h('h1', null, `${V.summe} von 100 Punkten`), sterne(V.sterne), h('p', null, V.summe >= 60 ? 'Ticket gelöst.' : 'Ab 60 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.'), K.heft && !team_ && [heftStand(), K.heft.fertig && h('p', null, 'Alles erledigt. Mit einem besseren Ergebnis steigen Ihre Punkte noch.')])),
     h('table.punkte', null, h('tbody', null, Object.keys(V.max).map(k => h('tr', null, h('th', null, NAMEN[k]), h('td', null, h('div.balken', { class: V.punkte[k] / V.max[k] >= .7 ? 'gut' : V.punkte[k] / V.max[k] >= .4 ? 'mittel' : 'schlecht' }, h('i', { style: `width:${V.punkte[k] / V.max[k] * 100}%` }))), h('td.mono', null, `${String(V.punkte[k]).replace('.', ',')} / ${V.max[k]}`))))),
     V.tipps.length ? h('section', null, h('h2', null, 'Das können Sie verbessern'), h('ul', null, V.tipps.map(t => h('li', null, t)))) : h('section', null, h('h2', null, 'Ein perfektes Ticket'), h('p', null, 'Besser geht es nicht.')),
     G && G.art === 'team' && teamBeitrag(), ki,
     h('details.loesung', null, h('summary', null, 'Musterlösung ansehen'), h('h3', null, 'Ursache'), h('p', null, V.ursache), V.verpasst.length > 0 && [h('h3', null, 'Diese Angaben haben gefehlt'), h('ul', null, V.verpasst.map(x => h('li', null, h('b', null, x.label), ' ', x.frage)))], h('h3', null, 'Theorien, einfach zuerst'), h('ol', null, V.musterTheorien.map(t => h('li', null, t))), h('h3', null, 'Entscheidender Test'), h('ul', null, V.schluesselTests.map(t => h('li', null, t))), h('h3', null, 'Aktionsplan'), V.planInfo.muster && h('ol', null, V.planInfo.muster.map(t => h('li', null, t))), h('h3', null, 'Prüfung und Vorbeugung'), h('ul', null, V.musterCheck.map(t => h('li', null, t))), h('h3', null, 'Erklärung für den Kunden'), h('p', null, V.muster)),
-    h('div.leiste', null, G ? [G.art === 'duell' && h('button.zweit', { onclick: () => { G.auswertung = false; duellErgebnis(); } }, 'Zum Ergebnis der Gruppe'), rundeKnopf()] : h('button.zweit', { onclick: ab(() => oeffne({ id: V.fall })) }, 'Noch einmal spielen'), h('button.haupt', { onclick: ab(start) }, 'Zur Übersicht'))));
+    h('div.leiste', null, G ? [G.art === 'duell' && h('button.zweit', { onclick: () => { G.auswertung = false; duellErgebnis(); } }, 'Zum Ergebnis der Gruppe'), rundeKnopf()] : h('button.zweit', { onclick: ab(() => oeffne({ id: V.fall })) }, 'Noch einmal spielen'), weiter && h('button.haupt', { onclick: ab(async () => { K = await api('api/karte'); await oeffne(heftFall(V.fall)); }) }, 'Weiter zum nächsten Fall', h('small', null, weiter.titel)), h(weiter ? 'button.zweit' : 'button.haupt', { onclick: ab(start) }, 'Zur Übersicht'))));
   scrollTo(0, 0);
 }
 document.documentElement.lang = modus === 'en' ? 'en' : 'de';
