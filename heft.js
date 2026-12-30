@@ -115,4 +115,4 @@ function verbindung({ db, save, beste, klasseVon }) {
   const imBlatt = (u, fall) => Object.values(u && u.heft && u.heft.blaetter || {}).some(b => (b.umfang.level.length || b.umfang.fall.length) && faelleVon(b.umfang).includes(fall));
   return { verbunden, verbinde, trenne, oeffne, melde, zeige, imBlatt };
 }
-module.exports = { an: !!SECRET, pruefe, rahmen, umfang, faelleVon, verbindung };
+module.exports = { an: !!SECRET, secret: SECRET, pruefe, rahmen, umfang, faelleVon, verbindung };

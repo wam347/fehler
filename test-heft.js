@@ -79,6 +79,23 @@ async function spiele(u, fall, gut = true) {
     const u = (await t('lehrer/klasse?id=' + k.id)).schueler.find(x => x.login === 'Lena.K'); assert((await t('lehrer/schueler?id=' + u.id)).heft); await t('lehrer/schueler/heft', { id: u.id });
     await lena('karte', undefined, 401); await ohne('karte'); assert(!(await t('lehrer/schueler?id=' + u.id)).heft); assert((await lena('heft', blatt)).verbinden); await lena('anmelden', { login: 'Lena.K', pw: 'geheim1', ...blatt }); assert.equal((await lena('karte')).heft.fertig, true);
 
+    // Klassen aus Heft: nur mit gültiger, frischer Signatur. Vorhandene werden verbunden, neue angelegt, alte archivierte nicht.
+    const schicke = async (klassen, { secret = SECRET, zeit = Math.floor(Date.now() / 1000) } = {}) => {
+      const roh = JSON.stringify({ art: 'klassen', zeit, klassen });
+      const r = await fetch(B + 'api/heft/klassen', { method: 'POST', body: roh, headers: { 'Content-Type': 'application/json', 'X-Heft-Signature': 'sha256=' + crypto.createHmac('sha256', secret).update(roh).digest('hex') } });
+      return { status: r.status, ...(await r.json()) };
+    };
+    const kA = { id: 'a', name: 'TAI11', jahr: '2026/2027' }, kB = { id: 'b', name: 'Übung 1', jahr: '2026/2027' }, kC = { id: 'c', name: 'ALT12', jahr: '2025/2026', archiv: true };
+    for (const x of [{ secret: 'falsch' }, { zeit: 1 }]) { const r = await schicke([kA], x); assert.deepEqual([r.status, r.art], [401, 'klassen']); }
+    const vorher = (await t('lehrer/start')).klassen.length;
+    let kr = await schicke([kA, kB, kC]); assert.deepEqual([kr.status, kr.neu, kr.verbunden, kr.belegt], [200, ['Übung 1 2026/2027'], ['TAI11 2026/2027'], []]);
+    kr = await schicke([kA, kB, kC]); assert.deepEqual([kr.neu, kr.verbunden.length], [[], 2]); assert.equal((await t('lehrer/start')).klassen.length, vorher + 1);
+    // Klassenwechsel in Heft gilt beim nächsten Öffnen. In eine archivierte Klasse kommt niemand zurück.
+    await lena('heft', { heftToken: token({ copy: 51, kid: 'b' }), level: '7100' }); assert.match((await lena('karte')).klasse, /Übung 1/);
+    kr = await schicke([{ ...kA, archiv: true }, kB, { id: 'd', name: 'TAI11', jahr: '2027/2028' }]); assert.deepEqual(kr.neu, ['TAI11 2027/2028']);
+    await lena('heft', { heftToken: token({ copy: 51, kid: 'a' }), level: '7100' }); assert.match((await lena('karte')).klasse, /Übung 1/);
+    await lena('heft', { heftToken: token({ copy: 51, kid: 'd' }), level: '7100' }); assert.match((await lena('karte')).klasse, /TAI11 2027/);
+
     // Blatt in Heft gelöscht: keine weiteren Versuche, Token wird gelöscht
     status = 404; await lena('heft', { heftToken: token({ copy: 15 }), level: '7100' }); await warte(500); assert(!(await db()).schueler.find(x => x.login === 'Lena.K').heft.blaetter[15]);
     // Klassen-Chat: Nachrichten verschwinden nach 12 Stunden, auch aus der Datei. Dafür Server mit gealterter Nachricht neu starten
