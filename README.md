@@ -71,11 +71,13 @@ Das Spiel lässt sich als Seite in Heft (Repo `wam347/heft`, Anleitung dort in `
 
 **So läuft es**
 - Beim ersten Öffnen aus Heft meldet sich der Schüler **einmal** im Spiel an. Danach ist sein Konto verbunden und er ist über Heft immer sofort angemeldet.
+- Aus Heft öffnet sich **sofort der erste ungelöste Fall** des Blatts (ein angefangener zuerst), danach führt „Weiter zum nächsten Fall“ durch das Blatt. Ist alles gelöst, erscheint die Übersicht. Wer das Spiel direkt aufruft, kommt auf die Startseite mit der Anmeldung.
+- Lehrkräfte sehen aus Heft dieselben Fälle als Vorschau, ohne eigenes Schülerkonto. Übertragen wird dabei nichts, die Versuche werden später gelöscht.
 - Nach jedem abgeschlossenen Ticket meldet der Server die Punkte. Frühere Ergebnisse kommen beim Öffnen mit.
 - **Abgegeben** ist das Blatt, wenn alle verlangten Fälle gelöst sind (ab 60 Punkten).
 - Wettkampf-Ergebnisse zählen, Team-Ergebnisse nicht (wie bei Rangliste und Freischaltung).
 - Nicht freigegebene Themen zählen nicht zur Höchstpunktzahl.
-- Ist „Fälle der Reihe nach freischalten“ an, muss ein Schüler erst alle Fälle davor lösen. Wer die Blätter in anderer Reihenfolge bearbeiten lässt, schaltet das bei der Klasse aus.
+- „Fälle der Reihe nach freischalten“ gilt nicht für die Fälle eines Blatts, das der Schüler aus Heft geöffnet hat. Für alle anderen Fälle bleibt die Reihenfolge. Nicht freigegebene Themen bleiben auch aus Heft gesperrt.
 - Ist Heft nicht erreichbar, versucht es der Server jede Minute erneut, bis das Token abläuft (danach beim nächsten Öffnen aus Heft).
 - Hat sich jemand mit dem falschen Konto verbunden: Lehrerbereich → Klasse → Schüler → **📓 trennen**.
 

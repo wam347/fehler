@@ -105,10 +105,14 @@ function verbindung({ db, save, beste, klasseVon }) {
 
   /** Anzeige im Spiel: Punkte des Blatts, aus dem der Schüler kommt. */
   function zeige(u, k) {
-    const b = k && u.heft && u.heft.blaetter[k]; if (!b) return null;
-    const e = ergebnis(u, b.umfang), f = faelleVon(b.umfang);
-    return { punkte: e.score, max: e.maxScore, fertig: e.done, zeit: b.zeit, fehler: b.fehler, faelle: f.length < L.FOLGE.length ? f : null, anzahl: b.umfang.anzahl && b.umfang.anzahl < f.length ? b.umfang.anzahl : 0 };
+    // Vorschau einer Lehrkraft: gleiche Anzeige, aber es wird nichts übertragen
+    const b = u.vorschau ? { umfang: u.vorschau, zeit: 0, fehler: false } : k && u.heft && u.heft.blaetter[k]; if (!b) return null;
+    const e = ergebnis(u, b.umfang), f = faelleVon(b.umfang), beste_ = beste(u.id), themen = (klasseVon(u) || { themen: [] }).themen;
+    return { punkte: e.score, max: e.maxScore, fertig: e.done, zeit: b.zeit, fehler: b.fehler, faelle: f.length < L.FOLGE.length ? f : null, anzahl: b.umfang.anzahl && b.umfang.anzahl < f.length ? b.umfang.anzahl : 0,
+      offen: e.done ? [] : f.filter(x => themen.includes(L.levelVon(x)) && !(beste_[x] && beste_[x].summe >= S.GRENZE)) }; // hier geht es aus Heft direkt weiter
   }
-  return { verbunden, verbinde, trenne, oeffne, melde, zeige };
+  /** Gehört der Fall zu einem Blatt, das der Schüler heute geöffnet hat? Dann gilt die feste Reihenfolge für ihn nicht. */
+  const imBlatt = (u, fall) => Object.values(u && u.heft && u.heft.blaetter || {}).some(b => (b.umfang.level.length || b.umfang.fall.length) && faelleVon(b.umfang).includes(fall));
+  return { verbunden, verbinde, trenne, oeffne, melde, zeige, imBlatt };
 }
 module.exports = { an: !!SECRET, pruefe, rahmen, umfang, faelleVon, verbindung };

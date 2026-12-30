@@ -263,5 +263,5 @@ Vorschau für Lehrkräfte: Es werden nur Punkte von Schülerinnen und Schülern 
 Dieses Thema ist noch nicht freigegeben. Bitte fragen Sie Ihre Lehrkraft.|This topic is not unlocked yet. Please ask your teacher.|Ця тема ще не відкрита. Зверніться до вчителя.|Bu konu henüz açılmadı. Lütfen öğretmeninize sorun.
 Alles erledigt. Mit einem besseren Ergebnis steigen Ihre Punkte noch.|All done. A better result still raises your points.|Усе виконано. Кращий результат ще збільшить ваші бали.|Hepsi tamam. Daha iyi bir sonuç puanınızı artırır.
 So viele gelöste Fälle reichen: {0}. Die besten Ergebnisse zählen.|Number of solved cases needed: {0}. The best results count.|Достатньо розв'язаних випадків: {0}. Зараховуються найкращі результати.|Yeterli çözülmüş vaka sayısı: {0}. En iyi sonuçlar sayılır.
-Gesperrte Fälle öffnen sich, wenn Sie die Fälle davor gelöst haben.|Locked cases open when you have solved the cases before them.|Закриті випадки відкриються, коли ви розв'яжете попередні.|Kilitli vakalar, önceki vakaları çözdüğünüzde açılır.
 Team-Ergebnisse zählen auch nicht für das Lernportfolio.|Team results do not count for the learning portfolio either.|Результати команди також не зараховуються до навчального портфоліо.|Ekip sonuçları öğrenme portfolyosu için de sayılmaz.
+Weiter zum nächsten Fall|On to the next case|До наступного випадку|Sonraki vakaya geç

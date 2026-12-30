@@ -36,7 +36,10 @@ async function spiele(u, fall, gut = true) {
     // Ungültige Token, unbekannte Fälle, Vorschau der Lehrkraft
     const lena = konto(), blatt = { heftToken: token(), level: '7100' };
     await lena('heft', { heftToken: token({}, 'falsch') }, 401); await lena('heft', { heftToken: token({ exp: 1 }) }, 401); await lena('heft', { heftToken: token(), level: '9999' }, 400);
-    assert((await lena('heft', { heftToken: token({ role: 'teacher', copy: null }) })).lehrkraft);
+    // Vorschau der Lehrkraft: spielen ohne Schülerkonto, ohne Meldung, nicht in der Klasse zu sehen
+    const lk = konto(); assert((await lk('heft', { heftToken: token({ sub: 'u9', role: 'teacher', copy: null }), level: '7400' })).lehrkraft);
+    let vk = await lk('karte'); assert(vk.vorschau); assert.deepEqual(vk.heft.offen, ['7400-1', '7400-2', '7400-3', '7400-4']); const vr = await spiele(lk, '7400-1'); assert(vr.summe >= 60); assert.equal(vr.heft.offen[0], '7400-2'); assert.equal(da.length, 0);
+    assert.equal((await t('lehrer/klasse?id=' + k.id)).schueler.length, 0); await lk('gruppen', undefined, 403); await lk('chat', undefined, 403);
 
     // Erstes Mal: einmal anmelden, dann verbunden. Ohne Ergebnis kommt nichts an.
     assert((await lena('heft', blatt)).verbinden); await lena('registrieren', { code: k.code, first: 'Lena', last: 'k', pw: 'geheim1', ...blatt });
@@ -65,6 +68,12 @@ async function spiele(u, fall, gut = true) {
     // Wettkampf zählt, Team nicht; ohne Heft geöffnet wird nichts angezeigt
     const g = await lena('gruppe/neu', { art: 'team' }); await pc(`gruppe/${g.id}/bei`, {}); await lena(`gruppe/${g.id}/einstellen`, { fall: '7300-1' }); await lena(`gruppe/${g.id}/start`, {}); assert.equal((await lena('karte')).heft.punkte, Math.round(summe) / 10);
     const ohne = konto(); await ohne('anmelden', { login: 'Lena.K', pw: 'geheim1' }); assert.equal((await ohne('karte')).heft, null);
+
+    // Feste Reihenfolge gilt nicht für Fälle des geöffneten Blatts, für andere schon
+    await t('lehrer/klasse/aendern', { id: k.id, reihenfolge: true }); const eva = konto(), eb = { heftToken: token({ sub: 'u3', copy: 31 }), level: '7400' };
+    await eva('registrieren', { code: k.code, first: 'Eva', last: 'm', pw: 'geheim1', ...eb }); let ek = await eva('karte'); assert.deepEqual(ek.level.flatMap(l => l.faelle).filter(f => f.offen).map(f => f.id), ['7000-1', '7400-1', '7400-2', '7400-3', '7400-4']);
+    await eva('start', { fall: '7500-1' }, 403); r = await spiele(eva, '7400-1'); assert.deepEqual(r.heft.offen, ['7400-2', '7400-3', '7400-4']);
+    await t('lehrer/klasse/aendern', { id: k.id, themen: ['7100'] }); ek = await eva('karte'); assert.deepEqual(ek.heft.offen, []); await eva('start', { fall: '7400-2' }, 403); await t('lehrer/klasse/aendern', { id: k.id, themen: L.LEVEL.map(l => l.id), reihenfolge: false });
 
     // Trennen: Sitzung aus Heft endet, Punkte bleiben, danach neu verbinden
     const u = (await t('lehrer/klasse?id=' + k.id)).schueler.find(x => x.login === 'Lena.K'); assert((await t('lehrer/schueler?id=' + u.id)).heft); await t('lehrer/schueler/heft', { id: u.id });

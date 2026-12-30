@@ -112,7 +112,7 @@ module.exports = ({ db, save, id, Fehler, anzeige, beste, offen, aktion, arbeite
   }
   function starte(g, k, u, kiAn) {
     const da = aktive(g); if (da.length < 2) throw new Fehler('Sie brauchen mindestens zwei Personen.');
-    let fall = g.fall; const b = beste(u.id), frei = L.FOLGE.filter(x => offen(k, b, x));
+    let fall = g.fall; const b = beste(u.id), frei = L.FOLGE.filter(x => offen(k, b, x, u));
     if (fall === 'zufall') { const neu = frei.filter(x => !da.some(y => beste(y)[x])), topf = neu.length ? neu : frei; if (!topf.length) throw new Fehler('Dieser Fall ist noch nicht freigeschaltet.', 403); fall = topf[crypto.randomInt(topf.length)]; }
     if (!frei.includes(fall)) throw new Fehler('Dieser Fall ist noch nicht freigeschaltet.', 403);
     const seed = crypto.randomBytes(6).toString('hex');
@@ -143,7 +143,7 @@ module.exports = ({ db, save, id, Fehler, anzeige, beste, offen, aktion, arbeite
     if (was === 'einstellen') {
       leitung(); warten();
       if (d.art === 'team' || d.art === 'duell') { if (g.mitglieder.length > GROESSE[d.art]) throw new Fehler('Für den Team-Modus sind das zu viele Personen.'); g.art = d.art; }
-      if (d.fall !== undefined) { if (d.fall !== 'zufall' && !(L.FOLGE.includes(d.fall) && offen(k, beste(u.id), d.fall))) throw new Fehler('Dieser Fall ist noch nicht freigeschaltet.', 403); g.fall = d.fall; }
+      if (d.fall !== undefined) { if (d.fall !== 'zufall' && !(L.FOLGE.includes(d.fall) && offen(k, beste(u.id), d.fall, u))) throw new Fehler('Dieser Fall ist noch nicht freigeschaltet.', 403); g.fall = d.fall; }
       if (ZEITEN.includes(Number(d.limit))) g.limit = Number(d.limit);
     } else if (was === 'start') { leitung(); warten(); starte(g, k, u, kiAn);
     } else if (was === 'weg') {
