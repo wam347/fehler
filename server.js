@@ -1,7 +1,7 @@
 // Ticket offen – Support-Simulator (LF7, Fehlersuche). Node.js ohne externe Pakete.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const L = require('./levels'), S = require('./spiel'), KI = require('./ki'), T = require('./texte'), H = require('./heft');
+const L = require('./levels'), S = require('./spiel'), KI = require('./ki'), T = require('./texte'), H = require('./heft'), HK = require('./heft-klassen');
 
 const PORT = process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -88,8 +88,8 @@ async function lldapLogin(username, password) {
 }
 const unbrauchbar = () => hash(crypto.randomBytes(24).toString('hex')); // LLDAP-Konten haben kein lokales Passwort
 const knapp = x => norm(x).replace(/\s+/g, '');
-// Klasse zu den LLDAP-Gruppen (Gruppe „fisi11“ → Klasse „FISI11“); bei mehreren Schuljahren die neueste
-const klasseFuer = gruppen => { const w = new Set(gruppen.map(knapp)); return db.klassen.filter(k => w.has(knapp(k.name))).sort((a, b) => String(b.jahr).localeCompare(String(a.jahr)))[0] || null; };
+// Klasse zu den LLDAP-Gruppen (Gruppe „fisi11“ → Klasse „FISI11“); bei mehreren Schuljahren die neueste, archivierte zuletzt
+const klasseFuer = gruppen => { const w = new Set(gruppen.map(knapp)); return db.klassen.filter(k => w.has(knapp(k.name))).sort((a, b) => !!a.archiv - !!b.archiv || String(b.jahr).localeCompare(String(a.jahr)))[0] || null; };
 const ldapAus = () => new Fehler('Die zentrale Anmeldung (LLDAP) ist gerade nicht erreichbar. Bitte später erneut versuchen.', 503);
 // wie login(), aber zuerst über LLDAP; art = 'schueler' | 'lehrer'
 async function anmeldenMitLdap(art, konto, pw) {
@@ -211,8 +211,15 @@ const heftAlt = () => new Fehler('Der Link aus dem Lernportfolio ist abgelaufen.
 const heftBelegt = () => new Fehler('Dieses Konto oder Ihr Lernportfolio ist schon anders verbunden. Melden Sie sich mit Ihrem eigenen Konto an oder fragen Sie Ihre Lehrkraft.', 409);
 // Token eines Schülers, der gerade ein Blatt offen hat. Ohne Token in der Anfrage: null
 function heftToken(d) { if (!d.heftToken) return null; const p = H.pruefe(d.heftToken); if (!p || p.role !== 'student' || !p.copy) throw heftAlt(); return p; }
-// Aus Heft anmelden: Blatt merken, auch frühere Punkte melden, Sitzung anlegen
-async function heftSitzung(u, d, p) { const blatt = HEFT.oeffne(u, d.heftToken, p, H.umfang(d)); await HEFT.melde(u); return sitzung('sim_s', { s: u.id, heft: blatt }, HEFT_SEK); }
+// Klassen, die Heft schickt (siehe heft-klassen.js). Neue gehören dem ersten Administrator und starten wie von Hand angelegt.
+const neueKlasse = x => { let c; do c = code(6); while (db.klassen.some(k => k.code === c)); db.klassen.push(Object.assign({ id: id(), code: c, lehrerIds: [], chat: true, rangliste: true, gruppen: true, themen: L.LEVEL.map(l => l.id), reihenfolge: true, ki: false }, x)); };
+const KLASSEN = {
+  alle: () => db.klassen,
+  neu: k => neueKlasse({ name: k.name, jahr: k.jahr, heft: k.heft, lehrer: db.lehrer.find(t => t.admin).id }),
+  setze: (kid, k) => Object.assign(db.klassen.find(x => x.id === kid), { name: k.name, jahr: k.jahr, heft: k.heft, archiv: k.archiv })
+};
+// Aus Heft anmelden: Klassenwechsel aus Heft übernehmen (Ergebnisse gehen mit, das Team nicht), Blatt merken, auch frühere Punkte melden, Sitzung anlegen
+async function heftSitzung(u, d, p) { const k = p.kid && db.klassen.find(x => x.heft === p.kid && !x.archiv); if (k && u.klasse !== k.id) { G.entferne(u.id); u.klasse = k.id; } const blatt = HEFT.oeffne(u, d.heftToken, p, H.umfang(d)); await HEFT.melde(u); return sitzung('sim_s', { s: u.id, heft: blatt }, HEFT_SEK); }
 
 async function schueler(req, res, weg, q) {
   const P = req.method === 'POST', lang = req.lang;
@@ -234,6 +241,7 @@ async function schueler(req, res, weg, q) {
   }
   if (P && weg === 'anmelden') { const d = await body(req); const u = await anmeldenMitLdap('schueler', norm(d.login), d.pw), p = heftToken(d); if (p && !HEFT.verbinde(u, p.sub)) throw heftBelegt(); return send(res, 200, { login: u.login }, p ? await heftSitzung(u, d, p) : sitzung('sim_s', { s: u.id })); }
   // Aus Heft geöffnet: Verbundene Schüler sind sofort angemeldet, die anderen melden sich einmal an
+  if (P && weg === 'heft/klassen') { const r = await HK.empfange(req, H.secret, KLASSEN); save(); return sendRoh(res, r.status, r.antwort); }
   if (P && weg === 'heft') {
     if (!H.an) throw new Fehler('Das Spiel ist noch nicht mit dem Lernportfolio verbunden. Bitte fragen Sie Ihre Lehrkraft.', 503);
     const d = await body(req), p = H.pruefe(d.heftToken); if (!p) throw heftAlt();
@@ -301,7 +309,7 @@ async function lehrer(req, res, weg, q) {
   const admin = () => { if (!t.admin) throw new Fehler('Nur für Administratoren.', 403); };
 
   if (weg === 'start') return send(res, 200, { id: t.id, name: t.name, admin: t.admin, ldap: !!t.ldap, jahr: schuljahr(), ki: KI.info(), level: L.LEVEL.map(l => ({ id: l.id, titel: l.titel })),
-    klassen: meine(t).map(k => ({ id: k.id, name: k.name, jahr: k.jahr, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, lehrerIds: k.lehrerIds, besitzer: k.lehrer, code: k.code, themen: k.themen, reihenfolge: k.reihenfolge, ki: k.ki, anzahl: db.schueler.filter(u => u.klasse === k.id).length, lehrer: (db.lehrer.find(x => x.id === k.lehrer) || {}).name })),
+    klassen: meine(t).map(k => ({ id: k.id, name: k.name, jahr: k.jahr, archiv: !!k.archiv, heft: !!k.heft, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, lehrerIds: k.lehrerIds, besitzer: k.lehrer, code: k.code, themen: k.themen, reihenfolge: k.reihenfolge, ki: k.ki, anzahl: db.schueler.filter(u => u.klasse === k.id).length, lehrer: (db.lehrer.find(x => x.id === k.lehrer) || {}).name })),
     lehrer: db.lehrer.map(x => ({ id: x.id, name: x.name, login: t.admin ? x.login : undefined, admin: x.admin, ldap: !!x.ldap })) });
   if (weg === 'klasse' && !P) {
     const k = klasse(q.get('id')), us = db.schueler.filter(u => u.klasse === k.id).sort((a, b) => a.first.localeCompare(b.first, 'de') || a.last.localeCompare(b.last, 'de'));
@@ -326,8 +334,7 @@ async function lehrer(req, res, weg, q) {
     const name = String(d.name || '').trim().slice(0, 40); if (!name) throw new Fehler('Bitte einen Namen eingeben.');
     const jahr = jahrOk(d.jahr);
     if (db.klassen.some(k => norm(k.name) === norm(name) && k.jahr === jahr)) throw new Fehler('Diese Klasse gibt es in dem Schuljahr schon. Eine zugeordnete Lehrkraft kann Sie eintragen.');
-    let c; do c = code(6); while (db.klassen.some(k => k.code === c));
-    db.klassen.push({ id: id(), name, jahr, code: c, lehrer: t.id, lehrerIds: lehrerIds(d.lehrerIds, t.id), chat: true, rangliste: true, gruppen: true, themen: L.LEVEL.map(l => l.id), reihenfolge: true, ki: false });
+    neueKlasse({ name, jahr, lehrer: t.id, lehrerIds: lehrerIds(d.lehrerIds, t.id) });
   } else if (weg === 'klasse/aendern') {
     const k = klasse(d.id);
     if (Array.isArray(d.themen)) k.themen = L.LEVEL.map(l => l.id).filter(x => d.themen.includes(x));

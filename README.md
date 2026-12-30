@@ -89,6 +89,14 @@ Das Spiel lässt sich als Seite in Heft (Repo `wam347/heft`, Anleitung dort in `
 
 **Testen:** `node test-heft.js`
 
+### Klassen aus Heft übernehmen
+Klassen müssen hier nicht mehr von Hand angelegt werden: In Heft auf der Startseite unter *Webapps* ankreuzen, Heft legt sie an und hält Name, Schuljahr und Archiv aktuell. Voraussetzung ist nur das `HEFT_SECRET`.
+- Neue Klassen starten wie von Hand angelegt (alles freigegeben) und gehören dem ersten Administrator. Weitere Lehrkräfte dort eintragen.
+- Gibt es die Klasse mit gleichem Namen und Schuljahr schon, wird sie verbunden. Freigaben, Punkte und Teams bleiben.
+- Archivierte Klassen werden nur markiert, nie gelöscht. Wer hier eine Klasse löscht, die in Heft noch angekreuzt ist, bekommt sie bei der nächsten Änderung leer zurück.
+- Wechselt ein Schüler in Heft die Klasse, gilt das hier beim nächsten Öffnen aus Heft. Ergebnisse gehen mit, das Team nicht. Die Gruppe in LLDAP trotzdem ändern, sonst setzt ihn die nächste Anmeldung mit Benutzername zurück.
+- Übertragen werden Name, Schuljahr, Archiv und eine Kennung der Klasse, keine Schülerdaten. Code: `heft-klassen.js`.
+
 ## 1. In Portainer starten (ohne KI)
 
 1. Portainer: **Stacks → Add stack → Repository**, Name `support-simulator`
