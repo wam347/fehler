@@ -4,6 +4,23 @@ try { laut = localStorage.laut === '1'; zeigKarten = localStorage.karten !== '0'
 const merk = (k, w) => { try { localStorage[k] = w; } catch {} };
 const ab = f => async (...a) => { try { await f(...a); } catch (e) { if (e.status === 401 && K) { K = V = null; verlasse(); anmeldung(); } toast(e.message); } };
 
+// ---------- Lernportfolio (Heft) ----------
+// Aus Heft geöffnet? Token und Angaben zum Blatt merken und aus der Adresszeile nehmen, damit sie nicht weitergegeben werden.
+// HEFT bleibt nur gesetzt, bis das Konto verbunden ist.
+let HEFT = null, heftZeit = 0; const IM_RAHMEN = window.parent !== window;
+{ const q = new URLSearchParams(location.search); if (q.get('heft_token')) { HEFT = { heftToken: q.get('heft_token'), level: q.get('level') || '', fall: q.get('fall') || '', anzahl: q.get('anzahl') || '' }; try { history.replaceState(null, '', location.pathname); } catch {} } }
+async function heftStart() {
+  if (!HEFT) return;
+  try { const r = await api('api/heft', HEFT); if (!r.verbinden) HEFT = null; if (r.lehrkraft) dialog('Lernportfolio', h('p', null, 'Vorschau für Lehrkräfte: Es werden nur Punkte von Schülerinnen und Schülern übertragen.')); }
+  catch (e) { HEFT = null; dialog('Lernportfolio', h('p', null, e.message)); }
+}
+// Neuer Stand vom Server. Wurde etwas übertragen, zeigt Heft es sofort an.
+function heftNeu(x) { K.heft = x; if (x && x.zeit !== heftZeit) { heftZeit = x.zeit; if (IM_RAHMEN) window.parent.postMessage({ type: 'heft-result' }, '*'); } }
+const heftStand = () => K.heft && h('p', null, h('b', null, `📓 ${zahl(K.heft.punkte)} von ${K.heft.max} Punkten im Lernportfolio`), K.heft.fehler && h('span.heftfehler', null, 'Die Übertragung hat nicht geklappt. Das Spiel versucht es weiter.'));
+const zahl = x => String(x).replace('.', ',');
+// Rückfrage im eigenen Fenster: Browser sperren confirm() in eingebetteten Seiten
+const frage = t => new Promise(ok => { const d = h('dialog', { onclose: () => { d.remove(); ok(d.returnValue === 'ja'); } }, h('p', null, t), h('div.leiste', null, h('button.zweit', { onclick: () => d.close() }, 'Abbrechen'), h('button.haupt', { onclick: () => d.close('ja') }, 'Ja'))); document.body.append(d); d.showModal(); });
+
 // ---------- Sprachwahl ----------
 let zuletzt = () => {};
 function sprachwahl() {
@@ -20,12 +37,13 @@ function anmeldung(neu) {
   zuletzt = () => anmeldung(neu);
   const feld = (n, l, o = {}) => h('label', null, l, h('input', Object.assign({ name: n, required: true, autocomplete: 'off' }, o)));
   const vorschau = h('p.klein'), zeig = () => { const f = form.elements, v = f.first.value.trim(), l = f.last.value.trim(); const gr = x => x.charAt(0).toUpperCase() + x.slice(1); vorschau.replaceChildren(v && l ? knoten(`Ihr Benutzername wird: ${gr(v)}.${gr(l.toLowerCase())}`) : ''); };
-  const form = h('form.karte', { onsubmit: ab(async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const r = await api(neu ? 'api/registrieren' : 'api/anmelden', d); await start(); if (neu) willkommen(r.login); }) },
+  const form = h('form.karte', { onsubmit: ab(async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); const r = await api(neu ? 'api/registrieren' : 'api/anmelden', Object.assign(d, HEFT)); HEFT = null; await start(); if (neu) willkommen(r.login); }) },
+    HEFT && h('p.hinweis', null, 'Melden Sie sich einmal an. Danach ist Ihr Konto mit dem Lernportfolio verbunden und Ihre Punkte werden übertragen.'),
     REG && h('div.tabs', null, h('button', { type: 'button', class: neu ? '' : 'an', onclick: () => anmeldung(false) }, 'Anmelden'), h('button', { type: 'button', class: neu ? 'an' : '', onclick: () => anmeldung(true) }, 'Neu registrieren')),
     neu ? [feld('code', 'Klassencode (von der Lehrkraft)', { maxlength: 6, class: 'code', autocapitalize: 'characters' }), feld('first', 'Vorname', { maxlength: 30, oninput: () => zeig() }), feld('last', 'Erster Buchstabe des Nachnamens', { maxlength: 3, class: 'kurz', oninput: () => zeig() }), vorschau, feld('pw', 'Passwort (mindestens 6 Zeichen)', { type: 'password', autocomplete: 'new-password' })]
       : [feld('login', REG ? 'Benutzername (zum Beispiel Max.M)' : 'Benutzername', { autocomplete: 'username', autocapitalize: 'none' }), feld('pw', 'Passwort', { type: 'password', autocomplete: 'current-password' })],
     h('button.haupt', null, neu ? 'Registrieren' : 'Anmelden'));
-  app.replaceChildren(h('main.login', null, h('section', null, h('img', { src: 'icon.svg', alt: '', width: '72' }), h('h1', null, 'Ticket offen'), h('p', null, 'Das Telefon klingelt. Ein Kunde hat ein Problem mit seinem PC. Finden Sie heraus, was los ist, und bleiben Sie dabei freundlich.'), h('p', null, sprachwahl()), h('div.leiste', null, h('button.leise', { onclick: anleitung }, 'Anleitung'), h('button.leise', { onclick: () => lexikon() }, 'Lexikon'), h('a.leise', { href: 'admin' }, 'Zum Lehrerbereich'))), form));
+  app.replaceChildren(h('main.login', null, h('section', null, h('img', { src: 'icon.svg', alt: '', width: '72' }), h('h1', null, 'Ticket offen'), h('p', null, 'Das Telefon klingelt. Ein Kunde hat ein Problem mit seinem PC. Finden Sie heraus, was los ist, und bleiben Sie dabei freundlich.'), h('p', null, sprachwahl()), h('div.leiste', null, h('button.leise', { onclick: anleitung }, 'Anleitung'), h('button.leise', { onclick: () => lexikon() }, 'Lexikon'), h('a.leise', { href: 'admin', target: IM_RAHMEN ? '_blank' : null }, 'Zum Lehrerbereich'))), form));
 }
 function dialog(titel, ...inhalt) { const d = h('dialog', { onclose: () => d.remove() }, h('h2', null, titel), ...inhalt, h('button.haupt', { onclick: () => d.close() }, 'Schließen')); document.body.append(d); d.showModal(); return d; }
 const willkommen = l => dialog('Willkommen im IT-Service', h('p', null, 'Ihr Benutzername ist:', ' ', h('b.mono', null, l)), h('p', null, 'Bitte notieren Sie ihn. Sie brauchen ihn beim nächsten Anmelden.'));
@@ -88,16 +106,21 @@ async function chatPruefen() { if (!K || !K.chat || document.hidden) return; try
 setInterval(chatPruefen, 20000);
 
 // ---------- Übersicht ----------
-async function start() { verlasse(); K = await api('api/karte'); V = null; uebersicht(); chatPruefen(); if (K.gruppen) offeneGruppen(); }
+async function start() { verlasse(); K = await api('api/karte'); V = null; heftNeu(K.heft); uebersicht(); chatPruefen(); if (K.gruppen) offeneGruppen(); }
 const kopf = (...mitte) => h('header.kopf', null, h('a.marke', { href: '#', onclick: ab(async e => { e.preventDefault(); await start(); }) }, h('img', { src: 'icon.svg', alt: '', width: '30' }), 'Ticket offen'), h('div.mitte', null, ...mitte), h('nav', null, h('button.leise', { onclick: anleitung }, 'Anleitung'), h('button.leise', { onclick: () => lexikon(V ? V.fall.slice(0, 4) : '') }, 'Lexikon'), K.rangliste && h('button.leise', { onclick: ab(rangliste) }, 'Rangliste'), K.chat && h('button.leise.chatknopf', { onclick: ab(chat) }, 'Chat'), sprachwahl(), h('button.leise', { onclick: ab(async () => { await api('api/abmelden', {}); K = V = null; anmeldung(); }) }, 'Abmelden')));
 function uebersicht() {
-  const alle = K.level.filter(l => l.frei).flatMap(l => l.faelle), fertig = alle.filter(f => f.beste && f.beste.summe >= 60), naechster = alle.find(f => f.laufend) || alle.find(f => f.offen && !(f.beste && f.beste.summe >= 60));
+  const alle = K.level.filter(l => l.frei).flatMap(l => l.faelle), fertig = alle.filter(f => f.beste && f.beste.summe >= 60), suche = l => l.find(f => f.laufend) || l.find(f => f.offen && !(f.beste && f.beste.summe >= 60));
+  const blatt = K.heft && K.heft.faelle && alle.filter(f => K.heft.faelle.includes(f.id)), naechster = blatt && suche(blatt) || suche(alle);
+  const ticket = f => h('button.ticket', { class: f.beste && f.beste.summe >= 60 ? 'ok' : f.laufend ? 'lauf' : '', disabled: !f.offen, onclick: ab(() => oeffne(f)) }, h('span.mono', null, f.id), h('b', null, f.titel), h('span', null, typeof f.kunde === 'string' ? f.kunde : [f.kunde[0], ', ', f.kunde[1]]), h('span.fuss', null, !f.offen ? 'Noch gesperrt' : f.laufend ? 'In Arbeit' : f.beste ? [sterne(f.beste.sterne), ' ', `${f.beste.summe} Punkte`] : 'Offen'));
   app.replaceChildren(kopf(`${K.login} · ${K.klasse}`), h('main.seite', null,
     h('div.anfang', null, h('div', null, h('h1', null, `Hallo ${K.name}`), h('p', null, `${fertig.length} von ${alle.length} Tickets gelöst, ${alle.reduce((a, f) => a + (f.beste ? f.beste.sterne : 0), 0)} Sterne gesammelt.`), K.ki && h('p.klein', null, 'Die Kunden werden von einer KI gespielt. Geben Sie bitte keine persönlichen Daten ein.')),
       naechster && h('button.haupt.gross', { onclick: ab(() => oeffne(naechster)) }, naechster.laufend ? 'Ticket fortsetzen' : 'Nächstes Ticket annehmen', h('small', null, naechster.titel))),
+    K.heft && h('section.level.heft', null, h('div.levelkopf', null, h('h2', null, 'Zählt für Ihr Lernportfolio')), heftStand(),
+      !K.heft.max ? h('p', null, 'Dieses Thema ist noch nicht freigegeben. Bitte fragen Sie Ihre Lehrkraft.') : K.heft.fertig ? h('p', null, 'Alles erledigt. Mit einem besseren Ergebnis steigen Ihre Punkte noch.') : K.heft.anzahl > 0 && h('p', null, `So viele gelöste Fälle reichen: ${K.heft.anzahl}. Die besten Ergebnisse zählen.`),
+      blatt && blatt.some(f => !f.offen) && h('p.klein', null, 'Gesperrte Fälle öffnen sich, wenn Sie die Fälle davor gelöst haben.'), blatt && h('div.tickets', null, blatt.map(ticket))),
     K.gruppen && h('section.gruppen'),
     K.level.map(l => h('section.level', { class: l.frei ? '' : 'zu' }, h('div.levelkopf', null, h('span.nr', null, l.id), h('h2', null, l.titel), h('p', null, l.frei ? l.text : ['🔒 ', 'Noch nicht freigegeben'])), l.frei &&
-      h('div.tickets', null, l.faelle.map(f => h('button.ticket', { class: f.beste && f.beste.summe >= 60 ? 'ok' : f.laufend ? 'lauf' : '', disabled: !f.offen, onclick: ab(() => oeffne(f)) }, h('span.mono', null, f.id), h('b', null, f.titel), h('span', null, typeof f.kunde === 'string' ? f.kunde : [f.kunde[0], ', ', f.kunde[1]]), h('span.fuss', null, !f.offen ? 'Noch gesperrt' : f.laufend ? 'In Arbeit' : f.beste ? [sterne(f.beste.sterne), ' ', `${f.beste.summe} Punkte`] : 'Offen'))))))));
+      h('div.tickets', null, l.faelle.map(ticket))))));
   scrollTo(0, 0);
 }
 async function oeffne(f) { const id = f.laufend || (await api('api/start', { fall: f.id })).id; V = await api('api/versuch/' + id); wahl = []; entwurf = {}; spiel(true); }
@@ -105,7 +128,7 @@ async function oeffne(f) { const id = f.laufend || (await api('api/start', { fal
 // ---------- Spiel ----------
 const team = () => !!G && G.art === 'team' && G.status === 'spiel';
 // Im Team schickt tu() nur den Vorschlag ab; gezeichnet wird, was der Server danach meldet
-const tu = async (was, d) => { if (team()) { await api(`api/versuch/${V.id}/${was}`, d || {}); return holen(); } V = await api(`api/versuch/${V.id}/${was}`, d || {}); };
+const tu = async (was, d) => { if (team()) { await api(`api/versuch/${V.id}/${was}`, d || {}); return holen(); } V = await api(`api/versuch/${V.id}/${was}`, d || {}); if (V.heft) heftNeu(V.heft); };
 function vorlesen(t) { if (!laut || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(haupt1(t)); u.lang = modus === 'en' ? 'en-US' : 'de-DE'; const st = speechSynthesis.getVoices().find(v => v.lang === u.lang && v.localService); if (st) u.voice = st; u.pitch = V.kunde.g === 'w' ? 1.15 : .85; speechSynthesis.speak(u); }
 function spiel(neu) {
   if (G && G.art === 'duell' && V.schritt === 7) return duellErgebnis();
@@ -172,7 +195,7 @@ function auswertung() {
   const zeigKi = () => ki.replaceChildren(V.kiFeedback ? h('div.meldung', null, h('b', null, 'KI-Rückmeldung zum Gespräch'), h('p.um', null, V.kiFeedback), h('p.klein', null, 'Die KI kann sich irren. Sie hat keinen Einfluss auf die Punkte.')) : V.ki ? h('button.zweit', { onclick: holKi }, 'KI-Rückmeldung zum Gespräch holen') : '');
   zeigKi();
   app.replaceChildren(kopf(h('span.mono', null, V.fall), ' ', V.titel), h('main.seite.schmal', null,
-    h('div.ergebnis', null, h('div.bild', { html: gesicht(V.kunde, V.zuf) }), h('div', null, h('p.stimme', null, V.stimme), h('h1', null, `${V.summe} von 100 Punkten`), sterne(V.sterne), h('p', null, V.summe >= 60 ? 'Ticket gelöst.' : 'Ab 60 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.'))),
+    h('div.ergebnis', null, h('div.bild', { html: gesicht(V.kunde, V.zuf) }), h('div', null, h('p.stimme', null, V.stimme), h('h1', null, `${V.summe} von 100 Punkten`), sterne(V.sterne), h('p', null, V.summe >= 60 ? 'Ticket gelöst.' : 'Ab 60 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.'), V.heft && heftStand())),
     h('table.punkte', null, h('tbody', null, Object.keys(V.max).map(k => h('tr', null, h('th', null, NAMEN[k]), h('td', null, h('div.balken', { class: V.punkte[k] / V.max[k] >= .7 ? 'gut' : V.punkte[k] / V.max[k] >= .4 ? 'mittel' : 'schlecht' }, h('i', { style: `width:${V.punkte[k] / V.max[k] * 100}%` }))), h('td.mono', null, `${String(V.punkte[k]).replace('.', ',')} / ${V.max[k]}`))))),
     V.tipps.length ? h('section', null, h('h2', null, 'Das können Sie verbessern'), h('ul', null, V.tipps.map(t => h('li', null, t)))) : h('section', null, h('h2', null, 'Ein perfektes Ticket'), h('p', null, 'Besser geht es nicht.')),
     G && G.art === 'team' && teamBeitrag(), ki,
@@ -181,5 +204,5 @@ function auswertung() {
   scrollTo(0, 0);
 }
 document.documentElement.lang = modus === 'en' ? 'en' : 'de';
-api('api/info').then(i => { REG = i.registrieren !== false; }).catch(() => {})
+api('api/info').then(i => { REG = i.registrieren !== false; }).catch(() => {}).then(heftStart)
   .finally(() => start().catch(e => { anmeldung(); if (e.status !== 401) toast(e.message); }));
