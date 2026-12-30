@@ -252,3 +252,16 @@ Team-Ergebnisse zählen nicht für die Rangliste und die Freischaltung.|Team res
 Im Team-Modus lösen Sie ein Ticket gemeinsam. Im Wettkampf lösen alle gleichzeitig denselben Fall.|In team mode you solve one ticket together. In the competition everyone solves the same case at the same time.|У командному режимі ви разом розв'язуєте тікет. У змаганні всі одночасно розв'язують той самий випадок.|Ekip modunda bir bileti birlikte çözersiniz. Yarışmada herkes aynı vakayı aynı anda çözer.
 {0} von 3 Sternen|{0} of 3 stars|{0} з 3 зірок|3 yıldızdan {0}
 Leitung|Leader|Керівник|Lider
+Abbrechen|Cancel|Скасувати|İptal
+Ja|Yes|Так|Evet
+Lernportfolio|Learning portfolio|Навчальне портфоліо|Öğrenme portfolyosu
+Zählt für Ihr Lernportfolio|Counts for your learning portfolio|Зараховується до вашого навчального портфоліо|Öğrenme portfolyonuz için sayılır
+📓 {0} von {1} Punkten im Lernportfolio|📓 {0} of {1} points in the learning portfolio|📓 {0} з {1} балів у навчальному портфоліо|📓 Öğrenme portfolyosunda {1} puandan {0}
+Die Übertragung hat nicht geklappt. Das Spiel versucht es weiter.|The transfer did not work. The game keeps trying.|Не вдалося передати бали. Гра спробує ще раз.|Aktarım başarısız oldu. Oyun tekrar deneyecek.
+Melden Sie sich einmal an. Danach ist Ihr Konto mit dem Lernportfolio verbunden und Ihre Punkte werden übertragen.|Log in once. After that your account is connected to the learning portfolio and your points are transferred.|Увійдіть один раз. Після цього ваш обліковий запис буде пов'язано з навчальним портфоліо, і ваші бали передаватимуться.|Bir kez giriş yapın. Sonra hesabınız öğrenme portfolyosuna bağlanır ve puanlarınız aktarılır.
+Vorschau für Lehrkräfte: Es werden nur Punkte von Schülerinnen und Schülern übertragen.|Preview for teachers: only students' points are transferred.|Перегляд для вчителів: передаються лише бали учнів.|Öğretmenler için önizleme: Yalnızca öğrencilerin puanları aktarılır.
+Dieses Thema ist noch nicht freigegeben. Bitte fragen Sie Ihre Lehrkraft.|This topic is not unlocked yet. Please ask your teacher.|Ця тема ще не відкрита. Зверніться до вчителя.|Bu konu henüz açılmadı. Lütfen öğretmeninize sorun.
+Alles erledigt. Mit einem besseren Ergebnis steigen Ihre Punkte noch.|All done. A better result still raises your points.|Усе виконано. Кращий результат ще збільшить ваші бали.|Hepsi tamam. Daha iyi bir sonuç puanınızı artırır.
+So viele gelöste Fälle reichen: {0}. Die besten Ergebnisse zählen.|Number of solved cases needed: {0}. The best results count.|Достатньо розв'язаних випадків: {0}. Зараховуються найкращі результати.|Yeterli çözülmüş vaka sayısı: {0}. En iyi sonuçlar sayılır.
+Gesperrte Fälle öffnen sich, wenn Sie die Fälle davor gelöst haben.|Locked cases open when you have solved the cases before them.|Закриті випадки відкриються, коли ви розв'яжете попередні.|Kilitli vakalar, önceki vakaları çözdüğünüzde açılır.
+Team-Ergebnisse zählen auch nicht für das Lernportfolio.|Team results do not count for the learning portfolio either.|Результати команди також не зараховуються до навчального портфоліо.|Ekip sonuçları öğrenme portfolyosu için de sayılmaz.

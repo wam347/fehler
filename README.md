@@ -47,6 +47,44 @@ Lehrkräfte und Schüler melden sich mit ihrem Konto aus der zentralen Benutzerv
 - Ohne LLDAP: `LLDAP_URL=aus` setzen und in `docker-compose.yml` die `networks`-Zeilen auskommentieren.
 - `docker-compose.ki.yml` läuft meist auf einem anderen Server: dort `LLDAP_URL=http://10.1.13.220:17170` setzen (leer = aus) und den Port 17170 in der Firewall nur für diesen Server freigeben.
 
+## Punkte ans Lernportfolio (Heft) übertragen
+Das Spiel lässt sich als Seite in Heft (Repo `wam347/heft`, Anleitung dort in `WEBAPPS.md`) öffnen. Ergebnisse erscheinen dann in Heft als Punkte. Ohne `HEFT_SECRET` ist die Übertragung aus.
+
+**Einrichten (einmal)**
+1. Heft → Startseite → *Webapps*: Name `Ticket offen`, Kennung `ticket-offen`, Adresse `https://fehler.walinski-it.de/`. Heft zeigt danach ein **Secret**.
+2. Portainer → Stack des Spiels → Umgebungsvariable **`HEFT_SECRET`** mit diesem Secret anlegen und *Pull and redeploy*.
+3. Im Material-Repo je Thema eine Textdatei mit der Endung `.webapp` anlegen:
+   ```
+   name: Ticket offen: PC-Probleme
+   app: ticket-offen
+   url: https://fehler.walinski-it.de/?level=7100
+   ```
+
+| Adresse | Es zählen |
+| --- | --- |
+| `…/?level=7100` | alle Fälle des Themas (mehrere: `?level=7100,7200`) |
+| `…/?fall=7100-1` | nur dieser Fall (mehrere: `?fall=7100-1,7100-3`) |
+| `…/?level=7900&anzahl=1` | die besten Fälle des Themas, hier reicht einer |
+| `…/` | alle Fälle |
+
+**Punkte:** 10 je Fall. 82 von 100 Punkten im Spiel sind in Heft 8,2 von 10. So wiegt ein Thema mit vier Fällen (40 Punkte) etwa so viel wie ein Arbeitsblatt. Es zählt das beste Ergebnis.
+
+**So läuft es**
+- Beim ersten Öffnen aus Heft meldet sich der Schüler **einmal** im Spiel an. Danach ist sein Konto verbunden und er ist über Heft immer sofort angemeldet.
+- Nach jedem abgeschlossenen Ticket meldet der Server die Punkte. Frühere Ergebnisse kommen beim Öffnen mit.
+- **Abgegeben** ist das Blatt, wenn alle verlangten Fälle gelöst sind (ab 60 Punkten).
+- Wettkampf-Ergebnisse zählen, Team-Ergebnisse nicht (wie bei Rangliste und Freischaltung).
+- Nicht freigegebene Themen zählen nicht zur Höchstpunktzahl.
+- Ist „Fälle der Reihe nach freischalten“ an, muss ein Schüler erst alle Fälle davor lösen. Wer die Blätter in anderer Reihenfolge bearbeiten lässt, schaltet das bei der Klasse aus.
+- Ist Heft nicht erreichbar, versucht es der Server jede Minute erneut, bis das Token abläuft (danach beim nächsten Öffnen aus Heft).
+- Hat sich jemand mit dem falschen Konto verbunden: Lehrerbereich → Klasse → Schüler → **📓 trennen**.
+
+**Voraussetzungen:** Der Server muss die Adresse von Heft erreichen (in Heft `PUBLIC_URL` setzen). Beide müssen über https und unter derselben Hauptdomain laufen, zum Beispiel `heft.schule.de` und `fehler.schule.de`. Mit gesetztem Secret dürfen Seiten dieser Hauptdomain das Spiel in einem Rahmen zeigen. Gibt der Reverse Proxy den Hostnamen nicht weiter, zusätzlich `HEFT_URL` auf die Adresse von Heft setzen. Der Proxy darf kein `X-Frame-Options` senden.
+
+**Gespeichert** wird zusätzlich nur die Nummer des Heft-Kontos und das Token des geöffneten Blatts (Vorname, Klasse). Abgelaufene Token löscht der Server.
+
+**Testen:** `node test-heft.js`
+
 ## 1. In Portainer starten (ohne KI)
 
 1. Portainer: **Stacks → Add stack → Repository**, Name `support-simulator`
@@ -142,4 +180,4 @@ Die Texte stehen in `sprachen/` als einfache Textdateien, eine Zeile je Satz: `D
 
 ## 5. Technik
 
-Node.js ohne externe Pakete. `levels.js` Reihenfolge, `spiel.js` Regeln und Punkte, `ki.js` KI-Anbindung, `server.js` Konten und Schnittstelle, `texte.js` Übersetzungen, `public/` Oberfläche. Lokal starten: `node server.js` (Port 8080).
+Node.js ohne externe Pakete. `levels.js` Reihenfolge, `spiel.js` Regeln und Punkte, `ki.js` KI-Anbindung, `server.js` Konten und Schnittstelle, `heft.js` Punkte ans Lernportfolio, `texte.js` Übersetzungen, `public/` Oberfläche. Lokal starten: `node server.js` (Port 8080).

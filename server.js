@@ -1,7 +1,7 @@
 // Ticket offen – Support-Simulator (LF7, Fehlersuche). Node.js ohne externe Pakete.
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const L = require('./levels'), S = require('./spiel'), KI = require('./ki'), T = require('./texte');
+const L = require('./levels'), S = require('./spiel'), KI = require('./ki'), T = require('./texte'), H = require('./heft');
 
 const PORT = process.env.PORT || 8080;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -49,7 +49,7 @@ function sendTx(res, st, o, h, lang) { const tx = T.sammle(o, lang); return send
 const body = req => new Promise((ok, nein) => { let d = ''; req.setEncoding('utf8'); req.on('data', c => { d += c; if (d.length > 60000) { nein(new Fehler('Eingabe ist zu lang.', 413)); req.destroy(); } }); req.on('end', () => { try { const j = d ? JSON.parse(d) : {}; ok(j && typeof j === 'object' ? j : {}); } catch { nein(new Fehler('Ungültige Anfrage.')); } }); req.on('error', nein); });
 const cookies = req => Object.fromEntries((req.headers.cookie || '').split(';').map(p => p.trim().split('=')).filter(p => p[1]));
 const TAGE = 60;
-function sitzung(name, daten) { const t = crypto.randomBytes(24).toString('hex'); db.sitzungen[t] = Object.assign({ exp: Date.now() + TAGE * 864e5 }, daten); save(); return { 'Set-Cookie': `${name}=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${TAGE * 86400}` }; }
+function sitzung(name, daten, sek = TAGE * 86400) { const t = crypto.randomBytes(24).toString('hex'); db.sitzungen[t] = Object.assign({ exp: Date.now() + sek * 1000 }, daten); save(); return { 'Set-Cookie': `${name}=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sek}` }; }
 const wer = (req, name) => { const s = db.sitzungen[cookies(req)[name]]; return s && s.exp > Date.now() ? s : null; };
 const abmelden = (req, res, name) => { delete db.sitzungen[cookies(req)[name]]; save(); send(res, 200, { ok: true }, { 'Set-Cookie': `${name}=; Path=/; Max-Age=0` }); };
 // Bremse gegen Passwort-Raten: 10 Fehlversuche pro Konto, dann 1 Minute Pause
@@ -133,11 +133,11 @@ function offen(k, b, fallId) {
   const folge = L.FOLGE.filter(x => k.themen.includes(L.levelVon(x))), i = folge.indexOf(fallId);
   return folge.slice(0, i).every(x => b[x] && b[x].summe >= S.GRENZE);
 }
-function karte(u) {
+function karte(u, blatt) {
   const k = klasseVon(u), b = beste(u.id), laufend = {};
   for (const v of db.versuche) if (v.user === u.id && v.schritt < 7 && !v.gruppe) laufend[v.fall] = v.id;
   const fall = (x, s) => ({ id: x.id, titel: x.titel, kunde: s ? x.text : [x.kunde.n, x.kunde.f], offen: offen(k, b, x.id), beste: b[x.id] || null, laufend: laufend[x.id] || null });
-  return { id: u.id, name: u.first, login: u.login, klasse: `${k.name} ${k.jahr}`, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, gruppe: k.gruppen && (G.meine(u.id) || {}).id || null, ki: k.ki && KI.bereit(), reihenfolge: k.reihenfolge,
+  return { id: u.id, name: u.first, login: u.login, klasse: `${k.name} ${k.jahr}`, chat: k.chat, rangliste: k.rangliste, gruppen: k.gruppen, gruppe: k.gruppen && (G.meine(u.id) || {}).id || null, ki: k.ki && KI.bereit(), reihenfolge: k.reihenfolge, heft: HEFT.zeige(u, blatt),
     level: L.LEVEL.map(l => Object.assign({}, l, { frei: k.themen.includes(l.id), faelle: l.id === '7900' ? L.SPEZIAL.map(s => fall(s, true)) : L.ALLE.filter(f => L.levelVon(f.id) === l.id).map(f => fall(f)) })) };
 }
 const gross = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -195,6 +195,16 @@ async function aktion(v, u, was, d, lang) {
 }
 const G = require('./gruppen')({ db, save, id, Fehler, anzeige, beste, offen, aktion, arbeitet });
 
+// ---------- Lernportfolio (Heft) ----------
+const HEFT = H.verbindung({ db, save, beste, klasseVon });
+const HEFT_SEK = 10 * 3600; // aus Heft geöffnet: Anmeldung gilt nur für den Schultag (gemeinsam genutzte PCs)
+const heftAlt = () => new Fehler('Der Link aus dem Lernportfolio ist abgelaufen. Bitte laden Sie die Seite dort neu.', 401);
+const heftBelegt = () => new Fehler('Dieses Konto oder Ihr Lernportfolio ist schon anders verbunden. Melden Sie sich mit Ihrem eigenen Konto an oder fragen Sie Ihre Lehrkraft.', 409);
+// Token eines Schülers, der gerade ein Blatt offen hat. Ohne Token in der Anfrage: null
+function heftToken(d) { if (!d.heftToken) return null; const p = H.pruefe(d.heftToken); if (!p || p.role !== 'student' || !p.copy) throw heftAlt(); return p; }
+// Aus Heft anmelden: Blatt merken, auch frühere Punkte melden, Sitzung anlegen
+async function heftSitzung(u, d, p) { const blatt = HEFT.oeffne(u, d.heftToken, p, H.umfang(d)); await HEFT.melde(u); return sitzung('sim_s', { s: u.id, heft: blatt }, HEFT_SEK); }
+
 async function schueler(req, res, weg, q) {
   const P = req.method === 'POST', lang = req.lang;
   const send = (res, st, o, h) => sendTx(res, st, o, h, lang);
@@ -206,16 +216,28 @@ async function schueler(req, res, weg, q) {
     if (!k) throw new Fehler('Diesen Klassencode gibt es nicht.');
     if (!first || !last) throw new Fehler('Bitte Vorname und den ersten Buchstaben des Nachnamens eingeben.');
     pwPruefen(d.pw);
+    const p = heftToken(d); if (p && HEFT.verbunden(p.sub)) throw heftBelegt();
     const name = `${first}.${last}`;
     if (db.schueler.some(u => norm(u.login) === norm(name))) throw new Fehler(`Den Benutzernamen ${name} gibt es schon. Sind Sie das? Dann melden Sie sich an. Sonst geben Sie bitte die ersten zwei Buchstaben des Nachnamens ein.`, 409);
     const u = Object.assign({ id: id(), klasse: k.id, first, last, login: name, seit: Date.now() }, hash(d.pw));
-    db.schueler.push(u); save(); return send(res, 200, { login: u.login }, sitzung('sim_s', { s: u.id }));
+    db.schueler.push(u); save(); if (p) HEFT.verbinde(u, p.sub);
+    return send(res, 200, { login: u.login }, p ? await heftSitzung(u, d, p) : sitzung('sim_s', { s: u.id }));
   }
-  if (P && weg === 'anmelden') { const d = await body(req); const u = await anmeldenMitLdap('schueler', norm(d.login), d.pw); return send(res, 200, { login: u.login }, sitzung('sim_s', { s: u.id })); }
+  if (P && weg === 'anmelden') { const d = await body(req); const u = await anmeldenMitLdap('schueler', norm(d.login), d.pw), p = heftToken(d); if (p && !HEFT.verbinde(u, p.sub)) throw heftBelegt(); return send(res, 200, { login: u.login }, p ? await heftSitzung(u, d, p) : sitzung('sim_s', { s: u.id })); }
+  // Aus Heft geöffnet: Verbundene Schüler sind sofort angemeldet, die anderen melden sich einmal an
+  if (P && weg === 'heft') {
+    if (!H.an) throw new Fehler('Das Spiel ist noch nicht mit dem Lernportfolio verbunden. Bitte fragen Sie Ihre Lehrkraft.', 503);
+    const d = await body(req), p = H.pruefe(d.heftToken); if (!p) throw heftAlt();
+    if (!H.faelleVon(H.umfang(d)).length) throw new Fehler('Zu diesem Link gibt es keinen Fall. Bitte fragen Sie Ihre Lehrkraft.');
+    if (p.role !== 'student' || !p.copy) return send(res, 200, { lehrkraft: true });
+    delete db.sitzungen[cookies(req).sim_s]; save(); // nie die Anmeldung eines anderen Schülers an diesem PC übernehmen: Das Token entscheidet
+    const u = HEFT.verbunden(p.sub); if (!u || !klasseVon(u)) return send(res, 200, { verbinden: true }, { 'Set-Cookie': 'sim_s=; Path=/; Max-Age=0' });
+    return send(res, 200, { ok: true }, await heftSitzung(u, d, p));
+  }
   if (P && weg === 'abmelden') return abmelden(req, res, 'sim_s');
   const si = wer(req, 'sim_s'), u = si && db.schueler.find(x => x.id === si.s);
   if (!u || !klasseVon(u)) throw new Fehler('Bitte anmelden.', 401);
-  if (weg === 'karte') return send(res, 200, karte(u));
+  if (weg === 'karte') return send(res, 200, karte(u, si.heft));
   if (weg === 'rangliste') { if (!klasseVon(u).rangliste) throw new Fehler('Nicht gefunden.', 404); return send(res, 200, { ich: u.id, liste: rangliste(klasseVon(u)) }); }
   if (weg === 'chat') {
     const k = klasseVon(u); if (!k.chat) throw new Fehler('Der Chat ist ausgeschaltet.', 403);
@@ -241,6 +263,7 @@ async function schueler(req, res, weg, q) {
   if (g && !v.user) { await G.teamAktion(g, v, u, was, d, lang); return send(res, 200, { ok: true }); }
   if (g && was !== 'feedback' && !G.laeuft(v)) throw new Fehler('Der Wettkampf ist beendet.', 409);
   const extra = await aktion(v, u, was, d, lang); save();
+  if (v.schritt === 7 && was === 'doku') { await HEFT.melde(u); extra.heft = HEFT.zeige(u, si.heft); }
   const o = Object.assign(S.zeige(v, f), extra); return send(res, 200, g && G.laeuft(v) ? G.ohneLoesung(o) : o);
 }
 // ---------- Lehrkräfte ----------
@@ -273,7 +296,7 @@ async function lehrer(req, res, weg, q) {
   }
   if (weg === 'schueler') {
     const u = kind(q.get('id'));
-    return send(res, 200, { id: u.id, name: anzeige(u), ldap: !!u.ldap, versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ wettkampf: !!v.gruppe, ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: `${v.fall} ${L.titelVon(v.fall)}`, ...S.zeige(v, L.fall(v.basis)) })) });
+    return send(res, 200, { id: u.id, name: anzeige(u), ldap: !!u.ldap, heft: !!u.heft, versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ wettkampf: !!v.gruppe, ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: `${v.fall} ${L.titelVon(v.fall)}`, ...S.zeige(v, L.fall(v.basis)) })) });
   }
   if (weg === 'gruppen' && !P) { const k = klasse(q.get('id')); return send(res, 200, { name: `${k.name} ${k.jahr}`, gruppen: G.fuerLehrer(k) }); }
   if (weg === 'chat' && !P) { const k = klasse(q.get('id')); return send(res, 200, { name: `${k.name} ${k.jahr}`, nachrichten: chatVon(k, 0) }); }
@@ -313,6 +336,7 @@ async function lehrer(req, res, weg, q) {
   } else if (weg === 'schueler/passwort') {
     const u = kind(d.id); if (u.ldap) throw new Fehler('Dieses Konto wird über LLDAP verwaltet. Das Passwort dort zurücksetzen.');
     const pw = code(8); Object.assign(u, hash(pw)); save(); return send(res, 200, { pw });
+  } else if (weg === 'schueler/heft') { HEFT.trenne(kind(d.id)); // Verbindung zum Lernportfolio lösen
   } else if (weg === 'schueler/loeschen') {
     const u = kind(d.id); db.schueler = db.schueler.filter(x => x !== u); db.versuche = db.versuche.filter(v => v.user !== u.id); G.entferne(u.id);
   } else if (weg === 'gruppe/loeschen') { const k = klasse(d.id), g = db.gruppen.find(x => x.id === d.gruppe && x.klasse === k.id); if (g) G.loesche(g);
@@ -338,10 +362,10 @@ async function lehrer(req, res, weg, q) {
 
 // ---------- Dateien ----------
 const TYP = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
-function datei(res, p) {
+function datei(req, res, p) {
   const name = { '/': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html' }[p] || path.basename(p), ziel = path.join(PUB, name);
   if (!TYP[path.extname(name)] || !fs.existsSync(ziel)) { res.writeHead(404); return res.end('Nicht gefunden'); }
-  res.writeHead(200, { 'Content-Type': TYP[path.extname(name)], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self'" });
+  res.writeHead(200, { 'Content-Type': TYP[path.extname(name)], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors " + (name === 'index.html' ? H.rahmen(req.headers.host) : "'self'") });
   res.end(fs.readFileSync(ziel));
 }
 http.createServer(async (req, res) => {
@@ -352,6 +376,6 @@ http.createServer(async (req, res) => {
     if (p === '/texte.js') { res.writeHead(200, { 'Content-Type': TYP['.js'], 'Cache-Control': 'no-cache' }); return res.end(T.browser); }
     if (p.startsWith('/api/lehrer/')) return await lehrer(req, res, p.slice(12), url.searchParams);
     if (p.startsWith('/api/')) return await schueler(req, res, p.slice(5), url.searchParams);
-    datei(res, p);
+    datei(req, res, p);
   } catch (e) { if (res.headersSent) return res.end(); if (!(e instanceof Fehler)) console.error(e); sendTx(res, e.status || 500, { fehler: e instanceof Fehler ? e.message : 'Interner Fehler. Bitte noch einmal versuchen.' }, {}, req.lang); }
 }).listen(PORT, () => console.log(`Support-Simulator läuft auf Port ${PORT}. KI: ${KI.bereit() ? KI.info().modell : 'aus'}`));

@@ -24,6 +24,9 @@ services:
       LLDAP_GROUP: ${LLDAP_GROUP:-lehrer}
       LLDAP_ADMIN_GROUP: ${LLDAP_ADMIN_GROUP:-}
       REGISTRIERUNG: ${REGISTRIERUNG:-}
+      # Punkte ans Lernportfolio (Heft) melden: Secret aus Heft, Startseite → Webapps (leer = aus)
+      HEFT_SECRET: ${HEFT_SECRET:-}
+      HEFT_URL: ${HEFT_URL:-}   # nur nötig, wenn Heft nicht unter derselben Hauptdomain läuft
     volumes:
       - support-simulator-data:/data
 
