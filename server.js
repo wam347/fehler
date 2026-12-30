@@ -152,8 +152,12 @@ function rangliste(k) {
 }
 // Klassen-Chat
 const chatPause = new Map();
-const CHAT_DAUER = 12 * 3600e3; // Nachrichten im Klassen-Chat werden nach 12 Stunden gelöscht
-function chatLoeschen() { const n = db.chat.length; db.chat = db.chat.filter(m => m.zeit > Date.now() - CHAT_DAUER); if (db.chat.length < n) save(); }
+const CHAT_DAUER = 12 * 3600e3; // Nachrichten im Klassen-Chat und im Team-Chat werden nach 12 Stunden gelöscht
+function chatLoeschen() {
+  const ab = Date.now() - CHAT_DAUER; let weg = 0;
+  for (const o of [db, ...db.gruppen]) { const neu = o.chat.filter(m => m.zeit > ab); weg += o.chat.length - neu.length; o.chat = neu; }
+  if (weg) save();
+}
 chatLoeschen(); setInterval(chatLoeschen, 60000).unref();
 const chatVon = (k, seit) => (chatLoeschen(), db.chat).filter(m => m.klasse === k.id && m.zeit > seit).slice(-150).map(m => ({ id: m.id, name: m.name, text: m.text, zeit: m.zeit, lehrer: m.lehrer || undefined, vonId: m.vonId }));
 function chatNeu(k, vonId, name, text, lehrer) {
