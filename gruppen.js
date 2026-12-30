@@ -181,7 +181,7 @@ module.exports = ({ db, save, id, Fehler, anzeige, beste, offen, aktion, arbeite
   function ohneLoesung(o) { for (const k of ['muster', 'musterTheorien', 'musterCheck', 'schluesselTests', 'verpasst', 'tipps']) delete o[k]; if (o.planInfo) o.planInfo = Object.assign({}, o.planInfo, { muster: null }); return o; }
   function entferne(uid) { for (const g of [...db.gruppen]) if (g.mitglieder.includes(uid)) { g.mitglieder = g.mitglieder.filter(x => x !== uid); g.raus = g.raus.filter(x => x !== uid); g.chat = g.chat.filter(m => m.von !== uid); delete g.beitrag[uid]; if (g.vorschlag && g.vorschlag.von === uid) g.vorschlag = null; if (!g.mitglieder.length) loesche(g); else pruefe(g); } }
   const fuerLehrer = k => { pruefeAlle(k); return db.gruppen.filter(g => g.klasse === k.id && g.status !== 'warten').sort((a, b) => b.beginn - a.beginn).map(g => {
-    const o = { id: g.id, art: g.art, status: g.status, fall: `${g.fall} ${L.titelVon(g.fall)}`, beginn: g.beginn };
+    const o = { id: g.id, art: g.art, status: g.status, fall: L.titelVon(g.fall), beginn: g.beginn };
     if (g.art === 'duell') return Object.assign(o, { tabelle: tabelle(g) });
     const v = versuch(g), z = S.zeige(v, L.fall(v.basis));
     return Object.assign(o, { leute: g.mitglieder.filter(nutzer).map(x => ({ name: name(x), beitrag: g.beitrag[x] || {} })), schritt: v.schritt, summe: v.schritt === 7 ? v.summe : null, punkte: z.punkte, max: S.MAX, kunde: z.kunde.n, verlauf: v.verlauf.map(m => ({ von: m.von, text: m.text, wer: m.wer ? name(m.wer) : undefined })), doku: v.doku, tipps: v.schritt === 7 ? v.tipps : [], chat: g.chat.map(m => ({ name: name(m.von), text: m.text })) }); }); };

@@ -152,7 +152,10 @@ function rangliste(k) {
 }
 // Klassen-Chat
 const chatPause = new Map();
-const chatVon = (k, seit) => db.chat.filter(m => m.klasse === k.id && m.zeit > seit).slice(-150).map(m => ({ id: m.id, name: m.name, text: m.text, zeit: m.zeit, lehrer: m.lehrer || undefined, vonId: m.vonId }));
+const CHAT_DAUER = 12 * 3600e3; // Nachrichten im Klassen-Chat werden nach 12 Stunden gelöscht
+function chatLoeschen() { const n = db.chat.length; db.chat = db.chat.filter(m => m.zeit > Date.now() - CHAT_DAUER); if (db.chat.length < n) save(); }
+chatLoeschen(); setInterval(chatLoeschen, 60000).unref();
+const chatVon = (k, seit) => (chatLoeschen(), db.chat).filter(m => m.klasse === k.id && m.zeit > seit).slice(-150).map(m => ({ id: m.id, name: m.name, text: m.text, zeit: m.zeit, lehrer: m.lehrer || undefined, vonId: m.vonId }));
 function chatNeu(k, vonId, name, text, lehrer) {
   text = String(text || '').trim().slice(0, 300); if (!text) throw new Fehler('Bitte etwas schreiben.');
   if (!lehrer && S.grob(text)) throw new Fehler('Bitte bleiben Sie im Chat freundlich.');
@@ -298,17 +301,17 @@ async function lehrer(req, res, weg, q) {
     lehrer: db.lehrer.map(x => ({ id: x.id, name: x.name, login: t.admin ? x.login : undefined, admin: x.admin, ldap: !!x.ldap })) });
   if (weg === 'klasse' && !P) {
     const k = klasse(q.get('id')), us = db.schueler.filter(u => u.klasse === k.id).sort((a, b) => a.first.localeCompare(b.first, 'de') || a.last.localeCompare(b.last, 'de'));
-    return send(res, 200, { id: k.id, name: `${k.name} ${k.jahr}`, faelle: L.FOLGE.map(x => ({ id: x, titel: L.titelVon(x) })), schueler: us.map(u => ({ id: u.id, name: anzeige(u), login: u.login, ldap: !!u.ldap, beste: beste(u.id) })) });
+    return send(res, 200, { id: k.id, name: `${k.name} ${k.jahr}`, themen: L.LEVEL.map(l => ({ titel: l.titel, n: L.FOLGE.filter(x => L.levelVon(x) === l.id).length })), faelle: L.FOLGE.map(x => ({ id: x, titel: L.titelVon(x) })), schueler: us.map(u => ({ id: u.id, name: anzeige(u), login: u.login, ldap: !!u.ldap, beste: beste(u.id) })) });
   }
   if (weg === 'schueler') {
     const u = kind(q.get('id'));
-    return send(res, 200, { id: u.id, name: anzeige(u), ldap: !!u.ldap, heft: !!u.heft, versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ wettkampf: !!v.gruppe, ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: `${v.fall} ${L.titelVon(v.fall)}`, ...S.zeige(v, L.fall(v.basis)) })) });
+    return send(res, 200, { id: u.id, name: anzeige(u), ldap: !!u.ldap, heft: !!u.heft, versuche: fertige(u.id).sort((a, b) => b.ende - a.ende).map(v => ({ wettkampf: !!v.gruppe, ende: v.ende, eigen: v.komm.eigen, n: v.komm.n, fallTitel: L.titelVon(v.fall), ...S.zeige(v, L.fall(v.basis)) })) });
   }
   if (weg === 'gruppen' && !P) { const k = klasse(q.get('id')); return send(res, 200, { name: `${k.name} ${k.jahr}`, gruppen: G.fuerLehrer(k) }); }
   if (weg === 'chat' && !P) { const k = klasse(q.get('id')); return send(res, 200, { name: `${k.name} ${k.jahr}`, nachrichten: chatVon(k, 0) }); }
   if (weg === 'csv') {
     const k = klasse(q.get('id')), z = x => { let s = String(x ?? ''); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    const zeilen = [['Name', 'Benutzername', ...L.FOLGE.flatMap(x => [`${x} ${L.titelVon(x)} (bestes)`, `${x} (erster Versuch)`]), 'Gelöst', 'Durchschnitt']];
+    const zeilen = [['Name', 'Benutzername', ...L.FOLGE.flatMap(x => [`${L.titelVon(x)} (bestes)`, `${L.titelVon(x)} (erster Versuch)`]), 'Gelöst', 'Durchschnitt']];
     for (const u of db.schueler.filter(u => u.klasse === k.id)) { const b = beste(u.id), w = L.FOLGE.map(x => b[x] ? b[x].summe : ''), da = w.filter(x => x !== ''); zeilen.push([anzeige(u), u.login, ...L.FOLGE.flatMap(x => b[x] ? [b[x].summe, b[x].erste] : ['', '']), da.filter(x => x >= S.GRENZE).length, da.length ? String(Math.round(da.reduce((a, c) => a + c, 0) / da.length)) : '']); }
     res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="Support-Simulator_${k.name.replace(/[^\w.-]+/g, '_')}.csv"` });
     return res.end('\ufeff' + zeilen.map(r => r.map(z).join(';')).join('\r\n'));

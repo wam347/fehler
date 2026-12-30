@@ -1,6 +1,6 @@
 // Übersetzungen: Deutsch ist die Grundlage, en/uk/tr stehen in sprachen/*.txt
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), { LEVEL } = require('./levels');
 const lese = n => fs.readFileSync(path.join(__dirname, 'sprachen', n), 'utf8').split(/\r?\n/).filter(z => z && z[0] !== '#').map(z => z.split('|').map(s => s.trim()));
 const SPRACHEN = ['en', 'uk', 'tr'];
 const DICT = new Map(), MUSTER = [];
@@ -43,5 +43,6 @@ function sammle(o, lang) {
 const nachLevel = z => z.sort((a, b) => a[0] - b[0]);
 // Zelle "Problem ~ Ursache > Lösung ~ ..." wird zu [Problem, [Ursache, Lösung], ...], ein Listenpunkt zu [Punkt]
 const tabellen = nachLevel(lese('tabellen.txt')).map(([level, gruppe, ...s]) => ({ level, gruppe, art: gruppe.startsWith('Pieptöne') ? 'ton' : s[0].includes(' > ') ? 'fehler' : 'liste', s: s.map(x => x.split(' ~ ').map((y, i) => i ? y.split(' > ') : y)) }));
-const browser = `window.UI=${JSON.stringify(UI)};\nwindow.LEXIKON=${JSON.stringify(nachLevel(lese('lexikon.txt')))};\nwindow.TABELLEN=${JSON.stringify(tabellen)};`;
+const themen = LEVEL.map(l => [l.titel, ...SPRACHEN.map(s => finde(l.titel, s) || l.titel)]);
+const browser = `window.UI=${JSON.stringify([...UI, ...themen])};\nwindow.THEMEN=${JSON.stringify(Object.fromEntries(LEVEL.map(l => [l.id, l.titel])))};\nwindow.LEXIKON=${JSON.stringify(nachLevel(lese('lexikon.txt')))};\nwindow.TABELLEN=${JSON.stringify(tabellen)};`;
 module.exports = { UI, tabellen, finde, sammle, browser, DICT, SPRACHEN };
