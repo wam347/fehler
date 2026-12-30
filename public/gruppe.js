@@ -104,7 +104,7 @@ function gruppenkopf() {
 }
 const stimme = was => ab(async () => { await gruppenWeg(was); await holen(); });
 const dranText = () => h('p.klein.dran', null, G.dran ? '' : 'Sie waren gerade dran. Jetzt fragt oder testet jemand anderes.');
-const teamchat = () => h('aside.teamchat', null, h('h3', null, 'Team-Chat'), h('div.teamverlauf', { tabindex: '0' }, G.chat.length ? G.chat.map(m => h('p', { class: m.vonId === G.ich ? 'ich' : '' }, h('b', null, txt(m.name + ': ')), txt(m.text))) : h('p.klein', null, 'Noch keine Nachrichten.')),
+const teamchat = () => h('aside.teamchat', null, h('h3', null, 'Team-Chat'), h('p.klein', null, 'Nachrichten werden nach 12 Stunden gelöscht.'), h('div.teamverlauf', { tabindex: '0' }, G.chat.length ? G.chat.map(m => h('p', { class: m.vonId === G.ich ? 'ich' : '' }, h('b', null, txt(m.name + ': ')), txt(m.text))) : h('p.klein', null, 'Noch keine Nachrichten.')),
   h('form.eingabe', { onsubmit: ab(async e => { e.preventDefault(); const f = e.target.text, t = f.value.trim(); if (!t) return; await gruppenWeg('chat', { text: t }); if (f.value.trim() === t) f.value = ''; await holen(); }) }, h('input', { name: 'text', maxlength: 300, placeholder: 'Nachricht an das Team ...', 'aria-label': 'Nachricht an das Team ...', autocomplete: 'off' }), h('button', null, 'Senden')));
 
 // ---------- Ticket gemeinsam ausfüllen ----------

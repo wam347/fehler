@@ -83,9 +83,10 @@ async function spiele(u, fall, gut = true) {
     status = 404; await lena('heft', { heftToken: token({ copy: 15 }), level: '7100' }); await warte(500); assert(!(await db()).schueler.find(x => x.login === 'Lena.K').heft.blaetter[15]);
     // Klassen-Chat: Nachrichten verschwinden nach 12 Stunden, auch aus der Datei. Dafür Server mit gealterter Nachricht neu starten
     await lena('chat', { text: 'alte Nachricht' }); await warte(1600); await lena('chat', { text: 'neue Nachricht' }); await warte(300); srv.kill(); await warte(300);
-    const datei = path.join(dir, 'db.json'), x = JSON.parse(fs.readFileSync(datei, 'utf8')); assert.equal(x.chat.length, 2); x.chat[0].zeit -= 12 * 3600e3; x.chat[1].zeit -= 11.9 * 3600e3; fs.writeFileSync(datei, JSON.stringify(x));
+    const datei = path.join(dir, 'db.json'), x = JSON.parse(fs.readFileSync(datei, 'utf8')); assert.equal(x.chat.length, 2); x.chat[0].zeit -= 12 * 3600e3; x.chat[1].zeit -= 11.9 * 3600e3;
+    x.gruppen.push({ id: 'alt', klasse: x.klassen[0].id, art: 'team', status: 'fertig', mitglieder: [], raus: [], beitrag: {}, chat: x.chat.map(m => ({ id: m.id, von: 'x', text: m.text, zeit: m.zeit })) }); fs.writeFileSync(datei, JSON.stringify(x));
     srv = starte(); for (let i = 0; i < 40; i++) { try { await fetch(B + 'health'); break; } catch { await warte(100); } }
-    assert.deepEqual((await lena('chat')).nachrichten.map(n => n.text), ['neue Nachricht']); assert.equal((await db()).chat.length, 1);
+    assert.deepEqual((await lena('chat')).nachrichten.map(n => n.text), ['neue Nachricht']); await warte(300); const nach = await db(); assert.equal(nach.chat.length, 1); assert.deepEqual(nach.gruppen.find(g => g.id === 'alt').chat.map(n => n.text), ['neue Nachricht']);
     console.log('Punkte ans Lernportfolio: alle Prüfungen bestanden.');
   } finally { srv.kill(); heft.close(); heft.closeAllConnections(); fs.rmSync(dir, { recursive: true, force: true }); }
 })().catch(e => { console.error(e); process.exit(1); });
