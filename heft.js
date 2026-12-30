@@ -52,7 +52,7 @@ function verbindung({ db, save, beste, klasseVon }) {
     const geloest = z.filter(x => x.b && x.b.summe >= S.GRENZE).length;
     return {
       score: rund(z.reduce((n, x) => n + (x.b ? x.b.summe / 100 * JE_FALL : 0), 0)), maxScore: soll * JE_FALL, done: soll > 0 && geloest >= soll,
-      details: z.map(({ id, b: x }) => ({ nr: id, frage: L.titelVon(id), antwort: !x ? 'offen' : x.summe >= S.GRENZE ? `gelöst mit ${x.summe} von 100 Punkten` : `noch nicht gelöst, ${x.summe} von 100 Punkten`,
+      details: z.map(({ id, b: x }, i) => ({ nr: i + 1, frage: L.titelVon(id), antwort: !x ? 'offen' : x.summe >= S.GRENZE ? `gelöst mit ${x.summe} von 100 Punkten` : `noch nicht gelöst, ${x.summe} von 100 Punkten`,
         richtig: x && x.summe >= S.GRENZE ? true : null, punkte: `${komma(x ? rund(x.summe / 100 * JE_FALL) : 0)}/${JE_FALL}` })),
     };
   }

@@ -65,12 +65,13 @@ function spieleTon(folge) {
 function lexikon(level = '') {
   const i = { en: 3, 'de-uk': 4, 'de-tr': 5 }[modus], begriff = l => i && l[6] ? l[6].split(';')[i - 3] : '', liste = h('div.lexliste', { tabindex: '0' });
   const roh = t => document.createTextNode(t), zwei = (de, fremd) => modus === 'en' ? roh(fremd) : i > 3 ? [roh(de), h('span.t2', { lang: zweit() }, roh(fremd))] : roh(de);
+  const thema = l => haupt1(THEMEN[l]); // die Nummern 7000 bis 7900 gibt es nur intern
   const suche = h('input', { type: 'search', placeholder: 'Suchen ...', 'aria-label': 'Suchen ...', oninput: () => zeig() });
-  const wahlL = h('select', { 'aria-label': 'Alle Themen', onchange: () => zeig() }, h('option', { value: '' }, roh(haupt1('Alle Themen'))), [...new Set(LEXIKON.map(l => l[0]))].map(l => h('option', { value: l, selected: l === level }, roh(l))));
+  const wahlL = h('select', { 'aria-label': 'Alle Themen', onchange: () => zeig() }, h('option', { value: '' }, roh(haupt1('Alle Themen'))), [...new Set(LEXIKON.map(l => l[0]))].map(l => h('option', { value: l, selected: l === level }, roh(thema(l)))));
   const passt = (l, q, text) => (!wahlL.value || l === wahlL.value) && q.every(w => text.toLowerCase().includes(w));
   const worte = q => LEXIKON.filter(l => passt(l[0], q, [l[1], l[2], i && l[i], l[6]].join(' ')));
   const zeilen = (art, q) => TABELLEN.filter(t => t.art === art && passt(t.level, q, [t.gruppe, haupt1(t.gruppe), t.s[0].flat().join(' '), i ? t.s[i - 2].flat().join(' ') : ''].join(' ')));
-  const wort = l => h('div', null, h('h3', null, roh(modus === 'en' ? begriff(l) || l[1] : l[1]), ' ', i > 3 && begriff(l) && h('span.t3', { lang: zweit() }, roh(begriff(l) + ' ')), h('span.mono.klein', null, l[0])), h('p', null, roh(modus === 'en' ? l[3] : l[2])), i > 3 && h('p.t2', { lang: zweit() }, roh(l[i])));
+  const wort = l => h('div', null, h('h3', null, roh(modus === 'en' ? begriff(l) || l[1] : l[1]), ' ', i > 3 && begriff(l) && h('span.t3', { lang: zweit() }, roh(begriff(l) + ' ')), h('span.klein', null, roh(thema(l[0])))), h('p', null, roh(modus === 'en' ? l[3] : l[2])), i > 3 && h('p.t2', { lang: zweit() }, roh(l[i])));
   const tab = (k, r) => h('table.fehler', null, h('thead', null, h('tr', null, k.map(x => h('th', null, x)))), h('tbody', null, r));
   const paare = (t, von = 1) => t.s[0].slice(von).map((p, n) => p.map((x, m) => h('td', null, zwei(x, i ? t.s[i - 2][n + von][m] : ''))));
   const kopfz = t => zwei(t.s[0][0], i ? t.s[i - 2][0] : '');
@@ -83,7 +84,7 @@ function lexikon(level = '') {
     if (!treffer[lexReiter].length) lexReiter = Object.keys(treffer).find(k => treffer[k].length) || lexReiter;
     reiter.replaceChildren(...[['wort', 'Begriffe'], ['fehler', 'Fehlertabellen'], ['ton', 'Pieptöne'], ['liste', 'Checklisten']].map(([k, t]) => h('button', { type: 'button', class: k === lexReiter ? 'an' : '', 'aria-pressed': String(k === lexReiter), disabled: !treffer[k].length, onclick: () => { lexReiter = k; zeig(); } }, t, h('span.zahl', null, roh(String(treffer[k].length))))));
     const tr = treffer[lexReiter], gruppen = new Map(); if (lexReiter !== 'wort') tr.forEach(t => { const k = t.level + '|' + t.gruppe; gruppen.set(k, [...(gruppen.get(k) || []), t]); });
-    liste.replaceChildren(...(!tr.length ? [h('p', null, 'Nichts gefunden.')] : lexReiter === 'wort' ? tr.map(wort) : [lexReiter === 'ton' && h('p.hinweis', null, 'Die Bedeutung hängt vom Hersteller und der BIOS-Version ab. Entscheidend ist immer das Mainboard-Handbuch.'), ...[...gruppen].map(([k, ts]) => h('section', null, h('h3.gruppe', null, ts[0].gruppe, ' ', h('span.mono.klein', null, roh(ts[0].level))), block[lexReiter](ts)))].filter(Boolean)));
+    liste.replaceChildren(...(!tr.length ? [h('p', null, 'Nichts gefunden.')] : lexReiter === 'wort' ? tr.map(wort) : [lexReiter === 'ton' && h('p.hinweis', null, 'Die Bedeutung hängt vom Hersteller und der BIOS-Version ab. Entscheidend ist immer das Mainboard-Handbuch.'), ...[...gruppen].map(([k, ts]) => h('section', null, h('h3.gruppe', null, ts[0].gruppe, ' ', h('span.klein', null, roh(thema(ts[0].level)))), block[lexReiter](ts)))].filter(Boolean)));
     liste.scrollTop = 0; };
   zeig(); const d = dialog('Lexikon', h('div.zwei', null, suche, wahlL), reiter, liste); d.classList.add('lex'); d.addEventListener('close', () => { if (tonCtx) { tonCtx.close(); tonCtx = null; } });
 }
@@ -99,7 +100,7 @@ async function chat() {
     box.replaceChildren(...(r.nachrichten.length ? r.nachrichten.map(n => h('div.msg.' + (n.vonId === r.ich ? 't' : 'k'), null, h('small.von', null, document.createTextNode(n.name), n.lehrer && [' · ', 'Lehrkraft']), document.createTextNode(n.text))) : [h('p.klein', null, 'Noch keine Nachrichten.')])); box.scrollTop = 1e6;
     if (r.nachrichten.length) { chatSeit = r.nachrichten.at(-1).zeit; merk('chatSeit', chatSeit); punktChat(false); } };
   const r = await api('api/chat');
-  const d = dialog('Klassen-Chat', h('p.klein', null, 'Alle in der Klasse und Ihre Lehrkräfte können mitlesen. Helfen Sie sich gegenseitig, aber verraten Sie keine Lösungen.'), box, h('form.eingabe', { onsubmit: ab(async e => { e.preventDefault(); if (!feld.value.trim()) return; const r = await api('api/chat', { text: feld.value }); feld.value = ''; zeig(r); }) }, feld, h('button.haupt', null, 'Senden')));
+  const d = dialog('Klassen-Chat', h('p.klein', null, 'Alle in der Klasse und Ihre Lehrkräfte können mitlesen. Helfen Sie sich gegenseitig, aber verraten Sie keine Lösungen.'), h('p.klein', null, 'Nachrichten werden nach 12 Stunden gelöscht.'), box, h('form.eingabe', { onsubmit: ab(async e => { e.preventDefault(); if (!feld.value.trim()) return; const r = await api('api/chat', { text: feld.value }); feld.value = ''; zeig(r); }) }, feld, h('button.haupt', null, 'Senden')));
   zeig(r); feld.focus();
   const t = setInterval(async () => { try { zeig(await api('api/chat')); } catch {} }, 4000); d.addEventListener('close', () => clearInterval(t));
 }
@@ -118,7 +119,7 @@ const kopf = (...mitte) => h('header.kopf', null, h('a.marke', { href: '#', oncl
 function uebersicht() {
   const alle = K.level.filter(l => l.frei).flatMap(l => l.faelle), fertig = alle.filter(f => f.beste && f.beste.summe >= 60), suche = l => l.find(f => f.laufend) || l.find(f => f.offen && !(f.beste && f.beste.summe >= 60));
   const blatt = K.heft && K.heft.faelle && alle.filter(f => K.heft.faelle.includes(f.id)), naechster = blatt && suche(blatt) || suche(alle);
-  const ticket = f => h('button.ticket', { class: f.beste && f.beste.summe >= 60 ? 'ok' : f.laufend ? 'lauf' : '', disabled: !f.offen, onclick: ab(() => oeffne(f)) }, h('span.mono', null, f.id), h('b', null, f.titel), h('span', null, typeof f.kunde === 'string' ? f.kunde : [f.kunde[0], ', ', f.kunde[1]]), h('span.fuss', null, !f.offen ? 'Noch gesperrt' : f.laufend ? 'In Arbeit' : f.beste ? [sterne(f.beste.sterne), ' ', `${f.beste.summe} Punkte`] : 'Offen'));
+  const ticket = f => h('button.ticket', { class: f.beste && f.beste.summe >= 60 ? 'ok' : f.laufend ? 'lauf' : '', disabled: !f.offen, onclick: ab(() => oeffne(f)) }, h('b', null, f.titel), h('span', null, typeof f.kunde === 'string' ? f.kunde : [f.kunde[0], ', ', f.kunde[1]]), h('span.fuss', null, !f.offen ? 'Noch gesperrt' : f.laufend ? 'In Arbeit' : f.beste ? [sterne(f.beste.sterne), ' ', `${f.beste.summe} Punkte`] : 'Offen'));
   app.replaceChildren(kopf(`${K.login} · ${K.klasse}`), h('main.seite', null,
     h('div.anfang', null, h('div', null, h('h1', null, `Hallo ${K.name}`), h('p', null, `${fertig.length} von ${alle.length} Tickets gelöst, ${alle.reduce((a, f) => a + (f.beste ? f.beste.sterne : 0), 0)} Sterne gesammelt.`), K.ki && h('p.klein', null, 'Die Kunden werden von einer KI gespielt. Geben Sie bitte keine persönlichen Daten ein.')),
       naechster && h('button.haupt.gross', { onclick: ab(() => oeffne(naechster)) }, naechster.laufend ? 'Ticket fortsetzen' : 'Nächstes Ticket annehmen', h('small', null, naechster.titel))),
@@ -126,7 +127,7 @@ function uebersicht() {
       !K.heft.max ? h('p', null, 'Dieses Thema ist noch nicht freigegeben. Bitte fragen Sie Ihre Lehrkraft.') : K.heft.fertig ? h('p', null, 'Alles erledigt. Mit einem besseren Ergebnis steigen Ihre Punkte noch.') : K.heft.anzahl > 0 && h('p', null, `So viele gelöste Fälle reichen: ${K.heft.anzahl}. Die besten Ergebnisse zählen.`),
       blatt && h('div.tickets', null, blatt.map(ticket))),
     K.gruppen && h('section.gruppen'),
-    K.level.map(l => h('section.level', { class: l.frei ? '' : 'zu' }, h('div.levelkopf', null, h('span.nr', null, l.id), h('h2', null, l.titel), h('p', null, l.frei ? l.text : ['🔒 ', 'Noch nicht freigegeben'])), l.frei &&
+    K.level.map(l => h('section.level', { class: l.frei ? '' : 'zu' }, h('div.levelkopf', null, h('h2', null, l.titel), h('p', null, l.frei ? l.text : ['🔒 ', 'Noch nicht freigegeben'])), l.frei &&
       h('div.tickets', null, l.faelle.map(ticket))))));
   scrollTo(0, 0);
 }
@@ -146,7 +147,7 @@ function spiel(neu) {
 }
 function spielTeile() {
   const k = V.kunde, farbe = V.zuf >= 65 ? 'gut' : V.zuf >= 40 ? 'mittel' : 'schlecht';
-  return [kopf(h('span.mono', null, V.fall), ' ', V.titel), G && gruppenkopf(),
+  return [kopf(V.titel), G && gruppenkopf(),
     h('ol.schritte', null, V.schritte.map((s, i) => h('li', { class: i + 1 < V.schritt ? 'fertig' : i + 1 === V.schritt ? 'an' : '', 'aria-current': i + 1 === V.schritt ? 'step' : null }, h('b', null, i + 1), h('span', null, s)))),
     h('main.spiel', null,
       h('aside.kunde', null, h('div.bild', { html: gesicht(k, V.zuf) }), h('div', null, h('h2', null, k.n), h('p', null, k.f), h('p.klein', null, k.k), h('p.klein', null, k.tel),
@@ -202,7 +203,7 @@ function auswertung() {
   const ki = h('div'); const holKi = ab(async () => { ki.replaceChildren(h('p.klein', null, 'Die KI liest das Gespräch ...')); try { await tu('feedback'); } catch (e) { ki.replaceChildren(h('button.zweit', { onclick: holKi }, 'KI-Rückmeldung zum Gespräch holen')); throw e; } zeigKi(); });
   const zeigKi = () => ki.replaceChildren(V.kiFeedback ? h('div.meldung', null, h('b', null, 'KI-Rückmeldung zum Gespräch'), h('p.um', null, V.kiFeedback), h('p.klein', null, 'Die KI kann sich irren. Sie hat keinen Einfluss auf die Punkte.')) : V.ki ? h('button.zweit', { onclick: holKi }, 'KI-Rückmeldung zum Gespräch holen') : '');
   zeigKi();
-  app.replaceChildren(kopf(h('span.mono', null, V.fall), ' ', V.titel), h('main.seite.schmal', null,
+  app.replaceChildren(kopf(V.titel), h('main.seite.schmal', null,
     h('div.ergebnis', null, h('div.bild', { html: gesicht(V.kunde, V.zuf) }), h('div', null, h('p.stimme', null, V.stimme), h('h1', null, `${V.summe} von 100 Punkten`), sterne(V.sterne), h('p', null, V.summe >= 60 ? 'Ticket gelöst.' : 'Ab 60 Punkten ist das Ticket gelöst. Versuchen Sie es noch einmal.'), K.heft && !team_ && [heftStand(), K.heft.fertig && h('p', null, 'Alles erledigt. Mit einem besseren Ergebnis steigen Ihre Punkte noch.')])),
     h('table.punkte', null, h('tbody', null, Object.keys(V.max).map(k => h('tr', null, h('th', null, NAMEN[k]), h('td', null, h('div.balken', { class: V.punkte[k] / V.max[k] >= .7 ? 'gut' : V.punkte[k] / V.max[k] >= .4 ? 'mittel' : 'schlecht' }, h('i', { style: `width:${V.punkte[k] / V.max[k] * 100}%` }))), h('td.mono', null, `${String(V.punkte[k]).replace('.', ',')} / ${V.max[k]}`))))),
     V.tipps.length ? h('section', null, h('h2', null, 'Das können Sie verbessern'), h('ul', null, V.tipps.map(t => h('li', null, t)))) : h('section', null, h('h2', null, 'Ein perfektes Ticket'), h('p', null, 'Besser geht es nicht.')),

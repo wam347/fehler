@@ -68,3 +68,4 @@ dialog.lex[open]{display:flex;flex-direction:column;height:92vh;max-height:92vh}
 .gruppenkopf:has(.vorschlag){position:sticky;top:0;z-index:5;box-shadow:0 4px 12px #0a232933}
 .heft{background:#fff5d1;border:2px solid var(--gelb);border-radius:8px;padding:1rem 1.2rem}.heftfehler{display:block;color:#6f2213}.login form .hinweis{border:0;margin:0 0 1rem;padding:.7rem .9rem;background:#fff5d1;border-radius:6px}
 .leiste .haupt small{display:block;font-weight:400}
+.matrix .thema{max-width:0;overflow:hidden;text-overflow:ellipsis;border-left:1px solid var(--linie)}

@@ -8,6 +8,8 @@ Webgame für Kundengespräche zur Fehlersuche (LF7 Computersysteme warten). Die 
 | 7100–7800 | PC, Netzwerk, Laptop/Mobil, Drucker, Windows, MobileOS, Linux/macOS, Sicherheit | je 4 Fälle aus den Arbeitsblättern |
 | 7900 | IT-Service | 4 schwierige Kunden mit zufälligen Fällen |
 
+Die Nummern (Level, `7100-1`) stehen nur in Adressen und Dateien. Schüler und Lehrkräfte sehen im Spiel nur die Namen.
+
 Jeder Fall läuft nach dem 6-Schritte-Modell aus 7000. Die Gesprächsregeln aus 7900 bestimmen die Punkte für Kommunikation.
 
 | Schritt | Punkte |
@@ -31,7 +33,7 @@ Ab 60 Punkten gilt ein Fall als gelöst.
   - **Team-Modus** (2 bis 5): ein Ticket gemeinsam lösen. Alle sehen denselben Stand. Beim Fragen und Testen wird abgewechselt (nach 30 Sekunden darf man wieder). Theorien, Ursache, Plan, Prüfung und Ticket gelten erst, wenn alle Anwesenden zustimmen. Mit Team-Chat.
   - **Wettkampf** (2 bis 8): alle gleichzeitig am selben Fall, mit Live-Zwischenstand und wählbarem Zeitlimit. Es zählen die Punkte, bei Gleichstand die Zeit. Die Musterlösung kommt erst, wenn alle fertig sind.
   - Team-Ergebnisse zählen nicht als Einzelleistung, Wettkampf-Ergebnisse schon. Im Lehrerbereich zeigt „Arbeitsgruppen ansehen“ Ergebnisse, Gespräch und die Beiträge jedes Einzelnen.
-- **Klassen-Chat** und **Rangliste** (nur die eigene Klasse, je Klasse abschaltbar)
+- **Klassen-Chat** und **Rangliste** (nur die eigene Klasse, je Klasse abschaltbar). Nachrichten im Klassen-Chat löscht der Server nach 12 Stunden.
 - **Anmeldung:** Klassencode, Vorname und erster Buchstabe des Nachnamens. Der Benutzername ist `Vorname.N`. Gibt es ihn schon, fragt das Spiel nach den ersten zwei Buchstaben (`Vorname.Na`). Mehr vom Nachnamen wird nicht gespeichert.
 - **Lehrerbereich:** Klassen mit Schuljahr, mehrere gleichberechtigte Lehrkräfte je Klasse, Themen freigeben, feste Reihenfolge, Auswertung, CSV, Chat mitlesen und löschen
 - Als App auf dem Startbildschirm von iPhone und iPad nutzbar

@@ -265,3 +265,4 @@ Alles erledigt. Mit einem besseren Ergebnis steigen Ihre Punkte noch.|All done. 
 So viele gelöste Fälle reichen: {0}. Die besten Ergebnisse zählen.|Number of solved cases needed: {0}. The best results count.|Достатньо розв'язаних випадків: {0}. Зараховуються найкращі результати.|Yeterli çözülmüş vaka sayısı: {0}. En iyi sonuçlar sayılır.
 Team-Ergebnisse zählen auch nicht für das Lernportfolio.|Team results do not count for the learning portfolio either.|Результати команди також не зараховуються до навчального портфоліо.|Ekip sonuçları öğrenme portfolyosu için de sayılmaz.
 Weiter zum nächsten Fall|On to the next case|До наступного випадку|Sonraki vakaya geç
+Nachrichten werden nach 12 Stunden gelöscht.|Messages are deleted after 12 hours.|Повідомлення видаляються через 12 годин.|Mesajlar 12 saat sonra silinir.

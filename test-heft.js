@@ -22,7 +22,7 @@ async function spiele(u, fall, gut = true) {
 }
 (async () => {
   await new Promise(r => heft.listen(0, '127.0.0.1', r));
-  const srv = spawn('node', [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT, DATA_DIR: dir, KI_URL: '', LLDAP_URL: '', HEFT_SECRET: SECRET, HEFT_RETRY_MS: '300', HEFT_URL: '' }, stdio: ['ignore', 'ignore', 'ignore'] });
+  const starte = () => spawn('node', [path.join(__dirname, 'server.js')], { env: { ...process.env, PORT, DATA_DIR: dir, KI_URL: '', LLDAP_URL: '', HEFT_SECRET: SECRET, HEFT_RETRY_MS: '300', HEFT_URL: '' }, stdio: ['ignore', 'ignore', 'ignore'] }); let srv = starte();
   try {
     for (let i = 0; i < 40; i++) { try { await fetch(B + 'health'); break; } catch { await warte(100); } }
     const t = konto(); await t('lehrer/anmelden', { login: 'admin', pw: 'lehrer' }); await t('lehrer/passwort', { alt: 'lehrer', neu: 'geheim22' }); await t('lehrer/klasse/neu', { name: 'TAI11', jahr: '2026/2027' });
@@ -81,6 +81,11 @@ async function spiele(u, fall, gut = true) {
 
     // Blatt in Heft gelöscht: keine weiteren Versuche, Token wird gelöscht
     status = 404; await lena('heft', { heftToken: token({ copy: 15 }), level: '7100' }); await warte(500); assert(!(await db()).schueler.find(x => x.login === 'Lena.K').heft.blaetter[15]);
+    // Klassen-Chat: Nachrichten verschwinden nach 12 Stunden, auch aus der Datei. Dafür Server mit gealterter Nachricht neu starten
+    await lena('chat', { text: 'alte Nachricht' }); await warte(1600); await lena('chat', { text: 'neue Nachricht' }); await warte(300); srv.kill(); await warte(300);
+    const datei = path.join(dir, 'db.json'), x = JSON.parse(fs.readFileSync(datei, 'utf8')); assert.equal(x.chat.length, 2); x.chat[0].zeit -= 12 * 3600e3; x.chat[1].zeit -= 11.9 * 3600e3; fs.writeFileSync(datei, JSON.stringify(x));
+    srv = starte(); for (let i = 0; i < 40; i++) { try { await fetch(B + 'health'); break; } catch { await warte(100); } }
+    assert.deepEqual((await lena('chat')).nachrichten.map(n => n.text), ['neue Nachricht']); assert.equal((await db()).chat.length, 1);
     console.log('Punkte ans Lernportfolio: alle Prüfungen bestanden.');
   } finally { srv.kill(); heft.close(); heft.closeAllConnections(); fs.rmSync(dir, { recursive: true, force: true }); }
 })().catch(e => { console.error(e); process.exit(1); });
